@@ -42,7 +42,7 @@ const STORY = {
   flow: [
     "11:00 Coffee and a small snack, tentatively at Hodgepodge Cafe in Mesa. Pick spots for your clue that are nearby and easy to reach from there. One of the friends 'runs into' them and swaps places with Bare, who sneaks off to get the party ready.",
     "That friend hands Frankie a puzzle with a QR code. She scans it on her iPhone and meets Ghost-Bare.",
-    "She visits three clue stops around Mesa (one per group of friends). Each group's clue gives her a TOKEN word to tell Ghost-Bare.",
+    "She visits three clue stops around Mesa (one per group of friends). At each stop a friend meets her, and once she solves their clue they hand her a TOKEN (Bare provides the tokens). She tells Ghost-Bare each token.",
     "With all three tokens, the portal opens and Ghost-Bare gives her the final clue to her parents' house, around 12:00 to 12:30.",
   ],
   tone: "Silly with a sweet finish. Gentle puzzles, hard to fail. Never embarrass her and never put her in an awkward spot with strangers.",
@@ -56,9 +56,9 @@ const FIELDS = [
   ["stop_name","Your Mesa spot","Somewhere easy to reach from Hodgepodge Cafe (our tentative coffee spot), public and fun for her. It could be a cafe, a shop, a park, a mural, a place you two love.",false],
   ["stop_address","Address or how to find it","Be specific enough that she can find it.",false],
   ["clue","Your clue (what Ghost-Bare says to point her to your spot)","Gentle and a little silly. Think 'solvable in a couple of minutes', not 'brain-melting'.",true],
-  ["token_word","The TOKEN word she gets at your spot","One word or a short phrase, easy to type. What does she find, see or do there that reveals it?",false],
+  ["token_word","What she does to earn the token from you","Bare will give you the token to hand over. Describe the small thing she solves, answers or does at your spot before you give it to her.",true],
   ["hint","A hint if she's stuck","Ghost-Bare will give this when she asks for help.",true],
-  ["notes","Anything else","Props needed, your availability, worries, ideas for the others.",true],
+  ["notes","Anything else","Props needed, your availability, worries, ideas for the others. Also tell us if you can be the friend who steals her away from the cafe (see What we need).",true],
 ];
 
 /* ---- backend: Supabase RPC, or a local demo ---- */
@@ -116,9 +116,14 @@ function render(){
   ({story:vStory,mine:vMine,board:vBoard,admin:vAdmin})[tab]();
 }
 function vStory(){
-  $("#view").innerHTML = `<div class="card">${BLOB}<h2>The setup</h2><p>${esc(STORY.hook)}</p><p>${esc(STORY.blob)}</p></div>
+  $("#view").innerHTML = `  <div class="card"><h2>What we need</h2><ol>
+    <li><b>One friend to steal her away from the cafe.</b> When Bare disappears, you "run into" her at the cafe, take Bare's place, and hand her a puzzle with the QR code that starts the game. (Tell us in your notes if you can do this.)</li>
+    <li><b>Three clues.</b> Each friend or group picks a Mesa spot, writes a clue that leads her there, and meets her at the spot.</li>
+    <li><b>Three tokens.</b> <b>Bare will provide the tokens.</b> You don't make them up. Once she solves your clue, you hand her your token, and she gives it to Ghost-Bare to open the portal.</li>
+  </ol></div>
+  <div class="card">${BLOB}<h2>The setup</h2><p>${esc(STORY.hook)}</p><p>${esc(STORY.blob)}</p></div>
   <div class="card"><h2>How the day goes</h2><ol>${STORY.flow.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></div>
-  <div class="card"><h2>Your job</h2><p>Each of the three friends or friend groups makes <b>one clue stop</b>: pick a spot in Mesa, write a clue that leads her there, and choose a TOKEN word she discovers at the spot. Fill in the "My part" tab. If you're working with others in your group, share one link and plan it together (the card is shared, so coordinate who edits). You can edit it any time, and you can see and comment on everyone else's ideas.</p></div>
+  <div class="card"><h2>Your job</h2><p>Each of the three friends or friend groups makes <b>one clue stop</b>: pick a spot in Mesa, write a clue that leads her there, and be there to meet her. Once she solves your clue, you hand her the token Bare gives you. Fill in the "My part" tab. If you're working with others in your group, share one link and plan it together (the card is shared, so coordinate who edits). You can edit it any time, and you can see and comment on everyone else's ideas.</p></div>
   <div class="card"><h2>Tone</h2><p>${esc(STORY.tone)}</p></div>
   <div class="card"><h2>Make it yours</h2><p>This stop should be <b>your moment with Frankie</b>. Look back on your own memories with her and build your clue around one. It will mean more to her than anything generic. A few prompts to get you thinking:</p><ul>${STORY.memories.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><p>Pick something that is true to the two of you, and put it in "A real memory or inside joke" below.</p></div>`;
 }
@@ -137,7 +142,7 @@ function cardHtml(c){
   const f=(k,l)=>`<div class="f"><b>${l}</b>${c[k]?`<span>${esc(c[k])}</span>`:`<span class="empty">not yet</span>`}</div>`;
   return `<div class="card"><h2>Stop #${c.slot}${c.name?` · ${esc(c.name)}`:''}${me.role==="friend"&&me.slot===c.slot?'<span class="pill">you</span>':''}</h2>
     ${f("relationship","Knows Frankie as")}${f("memory","Memory / inside joke")}${f("stop_name","Mesa spot")}${f("stop_address","Address")}
-    ${f("clue","Clue")}${f("token_word","Token word")}${f("hint","Hint")}${f("notes","Notes")}</div>`;
+    ${f("clue","Clue")}${f("token_word","How she earns the token")}${f("hint","Hint")}${f("notes","Notes")}</div>`;
 }
 function vBoard(){
   $("#view").innerHTML = cards.map(cardHtml).join("") + `<div class="card"><h2>Comments</h2><div id="cl">${
