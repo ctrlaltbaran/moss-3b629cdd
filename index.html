@@ -46,13 +46,13 @@ const STORY = {
     "With all three tokens, the portal opens and Ghost-Bare gives her the final clue to her parents' house, around 12:00 to 12:30.",
   ],
   tone: "Silly with a sweet finish. Gentle puzzles, hard to fail. Never embarrass her and never put her in an awkward spot with strangers.",
-  jokes: "We are the Lyndas (everything we care about is 'Lynda', including both cats). Years of RV life: frozen pipes, close quarters, hard times that made us closer. The colored-pencil lines that moved while stoned and looked like plain lines the next day. The California gate whose lock had dials we completely missed. Quoting Arrested Development, Parks and Rec and The Office. She crochets and does DIY and small crafts. Favorites: Castle Rock, Widows Bay, Wayward, Obsession, Poor Things.",
+  memories: ["A trip, an adventure or a day you spent together", "Something that always makes the two of you laugh", "A show, game, song, snack or hobby you share", "A moment she was there for you (or you for her)", "A nickname, catchphrase or running joke only you two get"],
 };
 
 const FIELDS = [
   ["name","Your name(s)","What should Ghost-Bare call you (or your group)?",false],
   ["relationship","How you know Frankie","One line (or a line per person if you are a group). Ghost-Bare may reference it.",false],
-  ["memory","A real memory or inside joke of yours with Frankie","The sweeter or funnier the better. It can inspire your clue.",true],
+  ["memory","A real memory or inside joke of yours with Frankie","Your own memory with her. The sweeter or funnier the better. It can inspire your clue and your spot.",true],
   ["stop_name","Your Mesa spot","Somewhere easy to reach, public and fun for her. It could be a cafe, a shop, a park, a mural, a place you two love.",false],
   ["stop_address","Address or how to find it","Be specific enough that she can find it.",false],
   ["clue","Your clue (what Ghost-Bare says to point her to your spot)","Gentle and a little silly. Think 'solvable in a couple of minutes', not 'brain-melting'.",true],
@@ -120,7 +120,7 @@ function vStory(){
   <div class="card"><h2>How the day goes</h2><ol>${STORY.flow.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></div>
   <div class="card"><h2>Your job</h2><p>Each of the three friends or friend groups makes <b>one clue stop</b>: pick a spot in Mesa, write a clue that leads her there, and choose a TOKEN word she discovers at the spot. Fill in the "My part" tab. If you're working with others in your group, share one link and plan it together (the card is shared, so coordinate who edits). You can edit it any time, and you can see and comment on everyone else's ideas.</p></div>
   <div class="card"><h2>Tone</h2><p>${esc(STORY.tone)}</p></div>
-  <div class="card"><h2>Inside jokes you can use</h2><p>${esc(STORY.jokes)}</p></div>`;
+  <div class="card"><h2>Make it yours</h2><p>This stop should be <b>your moment with Frankie</b>. Look back on your own memories with her and build your clue around one. It will mean more to her than anything generic. A few prompts to get you thinking:</p><ul>${STORY.memories.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><p>Pick something that is true to the two of you, and put it in "A real memory or inside joke" below.</p></div>`;
 }
 function vMine(){
   const c = cards.find(x=>x.slot===me.slot)||{};
