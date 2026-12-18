@@ -116,12 +116,13 @@ function render(){
   ({story:vStory,mine:vMine,board:vBoard,admin:vAdmin})[tab]();
 }
 function vStory(){
-  $("#view").innerHTML = `  <div class="card"><h2>What we need</h2><ol>
+  $("#view").innerHTML = `<div class="card">${BLOB}<h2>The setup</h2><p>${esc(STORY.hook)}</p><p>${esc(STORY.blob)}</p></div>
+  <div class="card"><h2>What we need</h2><ol>
     <li><b>One friend to steal her away from the cafe.</b> When Bare disappears, you "run into" her at the cafe, take Bare's place, and hand her a puzzle with the QR code that starts the game. (Tell us in your notes if you can do this.)</li>
     <li><b>Three clues.</b> Each friend or group picks a Mesa spot, writes a clue that leads her there, and meets her at the spot.</li>
     <li><b>Three tokens.</b> <b>Bare will provide the tokens.</b> You don't make them up. Once she solves your clue, you hand her your token, and she gives it to Ghost-Bare to open the portal.</li>
   </ol></div>
-  <div class="card">${BLOB}<h2>The setup</h2><p>${esc(STORY.hook)}</p><p>${esc(STORY.blob)}</p></div>
+  
   <div class="card"><h2>How the day goes</h2><ol>${STORY.flow.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></div>
   <div class="card"><h2>Your job</h2><p>Each of the three friends or friend groups makes <b>one clue stop</b>: pick a spot in Mesa, write a clue that leads her there, and be there to meet her. Once she solves your clue, you hand her the token Bare gives you. Fill in the "My part" tab. If you're working with others in your group, share one link and plan it together (the card is shared, so coordinate who edits). You can edit it any time, and you can see and comment on everyone else's ideas.</p></div>
   <div class="card"><h2>Tone</h2><p>${esc(STORY.tone)}</p></div>
