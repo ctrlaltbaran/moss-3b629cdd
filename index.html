@@ -45,8 +45,8 @@ const STORY = {
   hook: "Frankie's birthday is Jan 10. The plan: a two-hour quest across Mesa, starting with coffee at 10:00, that ends at a surprise party at her parents' house.",
   blob: "A pixelated ghost blob version of Bare, called Ghost-Bare, is astral-projecting from another dimension: the Party Dimension. Their signal is weak and glitchy. They reach Frankie through a page on her phone (she opens it by scanning a QR code), and to open a portal to the party they need three TOKENS.",
   flow: [
-    "10:00 Coffee and a small snack, tentatively at Hodgepodge Cafe in Mesa. Pick spots for your clue that are nearby and easy to reach from there. One of the friends 'runs into' them and swaps places with Bare, who sneaks off to get the party ready.",
-    "That friend hands Frankie a puzzle with a QR code. She scans it on her iPhone and meets Ghost-Bare.",
+    "10:00 Coffee and a small snack, tentatively at Hodgepodge Cafe in Mesa. Pick spots for your clue that are nearby and easy to reach from there. The guide 'runs into' them and swaps places with Bare, who sneaks off to get the party ready.",
+    "The guide hands Frankie a puzzle with a QR code. She scans it on her iPhone and meets Ghost-Bare, and the guide drives her around to the clue stops and then to the party.",
     "She visits three clue stops around Mesa (one per group of friends). At each stop a friend meets her, and once she solves their clue they hand her a TOKEN (Bare provides the tokens). She tells Ghost-Bare each token.",
     "With all three tokens, the portal opens and Ghost-Bare gives her the final clue to her parents' house, with the goal of arriving by 12:00 noon.",
   ],
@@ -54,7 +54,7 @@ const STORY = {
   memories: ["A trip, an adventure or a day you spent together", "Something that always makes the two of you laugh", "A show, game, song, snack or hobby you share", "A moment she was there for you (or you for her)", "A nickname, catchphrase or running joke only you two get"],
 };
 
-const ROLES = { cafe:"Cafe friend", stop1:"Clue stop 1", stop2:"Clue stop 2", stop3:"Clue stop 3" };
+const ROLES = { cafe:"Guide and driver", stop1:"Clue stop 1", stop2:"Clue stop 2", stop3:"Clue stop 3" };
 const FIELDS = [
   ["relationship","How you know Frankie","One line (or a line per person if you are a group). Ghost-Bare may reference it.",false],
   ["memory","A real memory or inside joke of yours with Frankie","Your own memory with her. The sweeter or funnier the better. It can inspire your clue and your spot.",true],
@@ -68,10 +68,10 @@ const FIELDS = [
 const FIELDS_CAFE = [
   ["relationship","How you know Frankie","One line (or a line per person if you are a group).",false],
   ["memory","A real memory or inside joke of yours with Frankie","Your own memory with her. It can shape how you greet her.",true],
-  ["clue","Your cover story for 'running into' her","How do you show up at the cafe and explain taking Bare's place? Keep it believable and a little silly.",true],
+  ["clue","Your cover story for 'running into' her","How do you show up at the cafe and explain taking Bare's place? Keep it believable and a little silly. Remember you will be her guide and driver for the rest of the morning.",true],
   ["token_word","How you'll hand her the QR puzzle","What does the puzzle look like, and how do you present it? Think a little mystery, not frustrating.",true],
   ["hint","Ideas for the QR puzzle itself","For example a torn-up or scrambled QR code, or a riddle that leads to it. Bare will make the real QR code.",true],
-  ["notes","Anything else","Timing worries, props needed, your availability, ideas.",true],
+  ["notes","Anything else","Can you drive? What car, and how many people fit? Timing worries, props, availability, ideas for the route.",true],
 ];
 const fieldsFor = role => role==="cafe" ? FIELDS_CAFE : FIELDS;
 const LABELS_CAFE = {relationship:"Knows Frankie as",memory:"Memory / inside joke",clue:"Cover story",token_word:"How they hand over the QR puzzle",hint:"QR puzzle ideas",notes:"Notes"};
@@ -204,13 +204,13 @@ function render(){
 function vStory(){
   $("#view").innerHTML = `<div class="card">${BLOB}<h2>The setup</h2><p>${esc(STORY.hook)}</p><p>${esc(STORY.blob)}</p></div>
   <div class="card"><h2>What we need</h2><ol>
-    <li><b>A fourth friend: the cafe friend.</b> When Bare disappears, they "run into" Frankie at the cafe, take Bare's place, and hand her a puzzle with the QR code that starts the game.</li>
+    <li><b>A guide and driver.</b> Someone who steals Frankie away from the cafe when Bare disappears, hands her the puzzle with the QR code that starts the game, and then drives her around to the clue stops and on to the party.</li>
     <li><b>Three clues.</b> Each friend or group picks a Mesa spot, writes a clue that leads her there, and meets her at the spot.</li>
     <li><b>Three tokens.</b> <b>Bare will provide the tokens.</b> You don't make them up. Once she solves your clue, you hand her your token, and she gives it to Ghost-Bare to open the portal.</li>
   </ol></div>
   <div class="card"><h2>How to take part</h2><ol>
     <li>Go to the <b>Groups</b> tab. Create a group (even a group of one) or join a friend's.</li>
-    <li>Claim a job for your group: <b>cafe friend</b> or one of the <b>three clue stops</b>. Each can only be claimed once.</li>
+    <li>Claim a job for your group: <b>guide and driver</b> or one of the <b>three clue stops</b>. Each can only be claimed once.</li>
     <li>Fill in <b>My group's card</b>. Everyone in your group edits the same card, so coordinate. You can change it any time.</li>
     <li>Read everyone else's ideas under <b>Everyone's ideas</b> and leave comments.</li>
   </ol></div>
