@@ -42,7 +42,7 @@ const STORY = {
   flow: [
     "11:00 Coffee. One of the friends 'runs into' them and swaps places with Bare, who sneaks off to get the party ready.",
     "That friend hands Frankie a puzzle with a QR code. She scans it on her iPhone and meets Ghost-Bare.",
-    "She visits three clue stops around Mesa (one per friend). Each friend's clue gives her a TOKEN word to tell Ghost-Bare.",
+    "She visits three clue stops around Mesa (one per group of friends). Each group's clue gives her a TOKEN word to tell Ghost-Bare.",
     "With all three tokens, the portal opens and Ghost-Bare gives her the final clue to her parents' house, around 12:00 to 12:30.",
   ],
   tone: "Silly with a sweet finish. Gentle puzzles, hard to fail. Never embarrass her and never put her in an awkward spot with strangers.",
@@ -50,8 +50,8 @@ const STORY = {
 };
 
 const FIELDS = [
-  ["name","Your name","What should Ghost-Bare call you?",false],
-  ["relationship","How you know Frankie","One line. Ghost-Bare may reference it.",false],
+  ["name","Your name(s)","What should Ghost-Bare call you (or your group)?",false],
+  ["relationship","How you know Frankie","One line (or a line per person if you are a group). Ghost-Bare may reference it.",false],
   ["memory","A real memory or inside joke of yours with Frankie","The sweeter or funnier the better. It can inspire your clue.",true],
   ["stop_name","Your Mesa spot","Somewhere easy to reach, public and fun for her. It could be a cafe, a shop, a park, a mural, a place you two love.",false],
   ["stop_address","Address or how to find it","Be specific enough that she can find it.",false],
@@ -118,7 +118,7 @@ function render(){
 function vStory(){
   $("#view").innerHTML = `<div class="card">${BLOB}<h2>The setup</h2><p>${esc(STORY.hook)}</p><p>${esc(STORY.blob)}</p></div>
   <div class="card"><h2>How the day goes</h2><ol>${STORY.flow.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></div>
-  <div class="card"><h2>Your job</h2><p>Each of the three friends makes <b>one clue stop</b>: pick a spot in Mesa, write a clue that leads her there, and choose a TOKEN word she discovers at the spot. Fill in the "My part" tab. You can edit it any time, and you can see and comment on everyone else's ideas.</p></div>
+  <div class="card"><h2>Your job</h2><p>Each of the three friends or friend groups makes <b>one clue stop</b>: pick a spot in Mesa, write a clue that leads her there, and choose a TOKEN word she discovers at the spot. Fill in the "My part" tab. If you're working with others in your group, share one link and plan it together (the card is shared, so coordinate who edits). You can edit it any time, and you can see and comment on everyone else's ideas.</p></div>
   <div class="card"><h2>Tone</h2><p>${esc(STORY.tone)}</p></div>
   <div class="card"><h2>Inside jokes you can use</h2><p>${esc(STORY.jokes)}</p></div>`;
 }
