@@ -128,6 +128,8 @@ function demoRpc(fn, a){
       save(); return null; }
     case "qx_comment_add":{ const u=me(); if(!(a.b||"").trim()) return null; db.comments.push({id:db.nc++,author:u.name,body:a.b.slice(0,1000),created_at:new Date().toISOString()}); save(); return null; }
     case "qx_admin_move":{ adminOnly(); const u=db.users.find(x=>x.id===a.uid2); if(u) u.group_id=a.gid; clean(); save(); return null; }
+    case "qx_admin_delete_user":{ const u=adminOnly(); if(a.uid2===u.id) throw new Error("you cannot remove yourself"); db.users=db.users.filter(x=>x.id!==a.uid2); Object.keys(db.sessions).forEach(t=>{ if(db.sessions[t]===a.uid2) delete db.sessions[t]; }); clean(); save(); return null; }
+    case "qx_admin_reset_pin":{ adminOnly(); if(!/^[0-9]{4,8}$/.test(a.newpin||"")) throw new Error("PIN must be 4 to 8 digits"); const x=db.users.find(v=>v.id===a.uid2); if(x){ x.pin=a.newpin; x.fails=0; x.locked=0; Object.keys(db.sessions).forEach(t=>{ if(db.sessions[t]===x.id) delete db.sessions[t]; }); } save(); return null; }
     case "qx_admin_delete_group":{ adminOnly(); db.users.forEach(u=>{ if(u.group_id===a.gid) u.group_id=null; }); db.groups=db.groups.filter(g=>g.id!==a.gid); save(); return null; }
     case "qx_export":{ adminOnly(); return {groups:db.groups.map(g=>({...g,members:db.users.filter(u=>u.group_id===g.id).map(u=>u.name)})),
       unassigned:db.users.filter(u=>!u.group_id).map(u=>u.name), comments:db.comments}; }
@@ -276,12 +278,15 @@ function vBoard(){
 function vAdmin(){
   $("#view").innerHTML = `<div class="card"><h2>Export the story</h2><p class="help">Downloads everything friends have entered as one file. Send it to Claude to build the final quest.</p>
     <button class="go" id="ex">Download story.json</button> <button class="alt" id="cp">Copy JSON</button><span id="es"></span></div>
-  <div class="card"><h2>People</h2>${S.users.map(u=>`<div class="row"><span class="grow">${esc(u.name)}</span><select data-u="${u.id}"><option value="">(no group)</option>${S.groups.map(g=>`<option value="${g.id}" ${u.group_id===g.id?'selected':''}>${esc(g.name)}</option>`).join("")}</select></div>`).join("")}<span id="s1"></span></div>
+  <div class="card"><h2>People</h2>${S.users.map(u=>`<div class="row"><span class="grow">${esc(u.name)}${u.id===S.me.id?' <span class="pill">you</span>':''}</span><select data-u="${u.id}"><option value="">(no group)</option>${S.groups.map(g=>`<option value="${g.id}" ${u.group_id===g.id?'selected':''}>${esc(g.name)}</option>`).join("")}</select><button class="alt" data-rp="${u.id}">Reset PIN</button>${u.id===S.me.id?'':`<button class="alt" data-rm="${u.id}">Remove</button>`}</div>`).join("")}<span id="s1"></span></div>
   <div class="card"><h2>Groups</h2>${S.groups.length?S.groups.map(g=>`<div class="row"><span class="grow"><b>${esc(g.name)}</b></span><select data-g="${g.id}"><option value="">(no job)</option>${Object.entries(ROLES).map(([r,l])=>`<option value="${r}" ${g.role===r?'selected':''}>${l}</option>`).join("")}</select><button class="alt" data-d="${g.id}">Delete</button></div>`).join(""):'<p class="empty">No groups.</p>'}<p class="help">Assigning a job that another group holds moves it to this group.</p><span id="s2"></span></div>`;
   const get = async()=>JSON.stringify({exportedAt:new Date().toISOString(), ...(await rpc("qx_export",{k:K}))},null,2);
   $("#ex").onclick=async()=>{ try{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([await get()],{type:"application/json"})); a.download="story.json"; a.click(); }catch(e){ $("#es").className="err"; $("#es").textContent=e.message; } };
   $("#cp").onclick=async()=>{ try{ await navigator.clipboard.writeText(await get()); $("#es").className="ok"; $("#es").textContent="Copied ✓"; }catch(e){ $("#es").className="err"; $("#es").textContent=e.message; } };
   document.querySelectorAll("[data-u]").forEach(s=>s.onchange=async()=>{ await act("qx_admin_move",{uid2:+s.dataset.u,gid:s.value?+s.value:null},"#s1"); render(); });
+  const nameOf=id=>(S.users.find(u=>u.id===id)||{}).name;
+  document.querySelectorAll("[data-rp]").forEach(b=>b.onclick=async()=>{ const id=+b.dataset.rp; const pin=prompt("New PIN for "+nameOf(id)+" (4 to 8 digits). Tell them what it is."); if(pin){ await act("qx_admin_reset_pin",{uid2:id,newpin:pin},"#s1"); } });
+  document.querySelectorAll("[data-rm]").forEach(b=>b.onclick=async()=>{ const id=+b.dataset.rm; if(confirm("Remove "+nameOf(id)+"? Their account is deleted and they are logged out.")){ await act("qx_admin_delete_user",{uid2:id},"#s1"); render(); } });
   document.querySelectorAll("[data-g]").forEach(s=>s.onchange=async()=>{ await act("qx_claim_role",{gid:+s.dataset.g,r:s.value||null},"#s2"); render(); });
   document.querySelectorAll("[data-d]").forEach(b=>b.onclick=async()=>{ if(confirm("Delete this group?")){ await act("qx_admin_delete_group",{gid:+b.dataset.d},"#s2"); render(); } });
 }
