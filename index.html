@@ -58,8 +58,19 @@ const FIELDS = [
   ["clue","Your clue (what Ghost-Bare says to point her to your spot)","Gentle and a little silly. Think 'solvable in a couple of minutes', not 'brain-melting'.",true],
   ["token_word","What she does to earn the token from you","Bare will give you the token to hand over. Describe the small thing she solves, answers or does at your spot before you give it to her.",true],
   ["hint","A hint if she's stuck","Ghost-Bare will give this when she asks for help.",true],
-  ["notes","Anything else","Props needed, your availability, worries, ideas for the others. Also tell us if you can be the friend who steals her away from the cafe (see What we need).",true],
+  ["notes","Anything else","Props needed, your availability, worries, ideas for the others.",true],
 ];
+
+const FIELDS4 = [
+  ["name","Your name","What should Ghost-Bare call you?",false],
+  ["relationship","How you know Frankie","One line.",false],
+  ["memory","A real memory or inside joke of yours with Frankie","Your own memory with her. It can shape how you greet her.",true],
+  ["clue","Your cover story for 'running into' her","How do you show up at the cafe and explain taking Bare's place? Keep it believable and a little silly.",true],
+  ["token_word","How you'll hand her the QR puzzle","What does the puzzle look like, and how do you present it? Think a little mystery, not frustrating.",true],
+  ["hint","Ideas for the QR puzzle itself","For example a torn-up or scrambled QR code, or a riddle that leads to it. Bare will make the real QR code.",true],
+  ["notes","Anything else","Timing worries, props needed, your availability, ideas.",true],
+];
+const fieldsFor = slot => slot===4 ? FIELDS4 : FIELDS;
 
 /* ---- backend: Supabase RPC, or a local demo ---- */
 const demo = !CONFIG.url;
@@ -73,8 +84,8 @@ async function rpc(fn, args){
   const t = await r.text(); return t ? JSON.parse(t) : null;
 }
 function demoRpc(fn, a){
-  const db = JSON.parse(localStorage.getItem("demo-db")||"null") || {cards:[1,2,3].map(s=>({slot:s})),comments:[]};
-  const who = {"demo-admin":{role:"admin",slot:null},"demo-1":{role:"friend",slot:1},"demo-2":{role:"friend",slot:2},"demo-3":{role:"friend",slot:3}}[a.k];
+  const db = JSON.parse(localStorage.getItem("demo-db")||"null") || {cards:[1,2,3,4].map(s=>({slot:s})),comments:[]};
+  const who = {"demo-admin":{role:"admin",slot:null},"demo-1":{role:"friend",slot:1},"demo-2":{role:"friend",slot:2},"demo-3":{role:"friend",slot:3},"demo-4":{role:"friend",slot:4}}[a.k];
   const save=()=>localStorage.setItem("demo-db",JSON.stringify(db));
   if(fn==="quest_who") return who||null;
   if(!who) throw new Error("bad key");
@@ -118,28 +129,31 @@ function render(){
 function vStory(){
   $("#view").innerHTML = `<div class="card">${BLOB}<h2>The setup</h2><p>${esc(STORY.hook)}</p><p>${esc(STORY.blob)}</p></div>
   <div class="card"><h2>What we need</h2><ol>
-    <li><b>One friend to steal her away from the cafe.</b> When Bare disappears, you "run into" her at the cafe, take Bare's place, and hand her a puzzle with the QR code that starts the game. (Tell us in your notes if you can do this.)</li>
+    <li><b>A fourth friend: the cafe friend.</b> When Bare disappears, they "run into" Frankie at the cafe, take Bare's place, and hand her a puzzle with the QR code that starts the game.</li>
     <li><b>Three clues.</b> Each friend or group picks a Mesa spot, writes a clue that leads her there, and meets her at the spot.</li>
     <li><b>Three tokens.</b> <b>Bare will provide the tokens.</b> You don't make them up. Once she solves your clue, you hand her your token, and she gives it to Ghost-Bare to open the portal.</li>
   </ol></div>
   
   <div class="card"><h2>How the day goes</h2><ol>${STORY.flow.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></div>
-  <div class="card"><h2>Your job</h2><p>Each of the three friends or friend groups makes <b>one clue stop</b>: pick a spot in Mesa, write a clue that leads her there, and be there to meet her. Once she solves your clue, you hand her the token Bare gives you. Fill in the "My part" tab. If you're working with others in your group, share one link and plan it together (the card is shared, so coordinate who edits). You can edit it any time, and you can see and comment on everyone else's ideas.</p></div>
+  <div class="card"><h2>Your job</h2>${me.slot===4?`<p>You are the <b>cafe friend</b>. Plan how you will "run into" Frankie at the cafe once Bare slips away, take their place, and hand her the puzzle with the QR code. Fill in the "My part" tab. You can edit it any time, and you can see and comment on everyone else's ideas.</p>`:`<p>The three clue friends or groups each make <b>one clue stop</b>: pick a spot in Mesa, write a clue that leads her there, and be there to meet her. Once she solves your clue, you hand her the token Bare gives you. Fill in the "My part" tab. If you're working with others in your group, share one link and plan it together (the card is shared, so coordinate who edits). You can edit it any time, and you can see and comment on everyone else's ideas.</p>`}</div>
   <div class="card"><h2>Tone</h2><p>${esc(STORY.tone)}</p></div>
   <div class="card"><h2>Make it yours</h2><p>This stop should be <b>your moment with Frankie</b>. Look back on your own memories with her and build your clue around one. It will mean more to her than anything generic. A few prompts to get you thinking:</p><ul>${STORY.memories.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><p>Pick something that is true to the two of you, and put it in "A real memory or inside joke" below.</p></div>`;
 }
 function vMine(){
   const c = cards.find(x=>x.slot===me.slot)||{};
-  $("#view").innerHTML = `<div class="card"><h2>My part (stop #${me.slot})</h2><form id="f">
-    ${FIELDS.map(([k,l,h,big])=>`<label for="${k}">${l}</label><p class="help">${h}</p>${big?`<textarea id="${k}">${esc(c[k])}</textarea>`:`<input id="${k}" value="${esc(c[k])}">`}`).join("")}
+  $("#view").innerHTML = `<div class="card"><h2>${me.slot===4?'My part (the cafe friend)':'My part (stop #'+me.slot+')'}</h2><form id="f">
+    ${fieldsFor(me.slot).map(([k,l,h,big])=>`<label for="${k}">${l}</label><p class="help">${h}</p>${big?`<textarea id="${k}">${esc(c[k])}</textarea>`:`<input id="${k}" value="${esc(c[k])}">`}`).join("")}
     <button class="go" type="submit">Save</button><span id="st"></span></form></div>`;
   $("#f").onsubmit = async ev=>{ ev.preventDefault();
-    const p={}; FIELDS.forEach(([k])=>p[k]=$("#"+k).value);
+    const p={}; fieldsFor(me.slot).forEach(([k])=>p[k]=$("#"+k).value);
     $("#st").className=""; $("#st").textContent="Saving…";
     try{ await rpc("quest_save",{k:K,p}); await refresh(); $("#st").className="ok"; $("#st").textContent="Saved ✓"; }
     catch(e){ $("#st").className="err"; $("#st").textContent="Couldn't save: "+e.message; } };
 }
 function cardHtml(c){
+  if(c.slot===4){ const g=(k,l)=>`<div class="f"><b>${l}</b>${c[k]?`<span>${esc(c[k])}</span>`:`<span class="empty">not yet</span>`}</div>`;
+    return `<div class="card"><h2>Cafe friend${c.name?` · ${esc(c.name)}`:''}${me.role==="friend"&&me.slot===4?'<span class="pill">you</span>':''}</h2>
+      ${g("relationship","Knows Frankie as")}${g("memory","Memory / inside joke")}${g("clue","Cover story")}${g("token_word","How they hand over the QR puzzle")}${g("hint","QR puzzle ideas")}${g("notes","Notes")}</div>`; }
   const f=(k,l)=>`<div class="f"><b>${l}</b>${c[k]?`<span>${esc(c[k])}</span>`:`<span class="empty">not yet</span>`}</div>`;
   return `<div class="card"><h2>Stop #${c.slot}${c.name?` · ${esc(c.name)}`:''}${me.role==="friend"&&me.slot===c.slot?'<span class="pill">you</span>':''}</h2>
     ${f("relationship","Knows Frankie as")}${f("memory","Memory / inside joke")}${f("stop_name","Mesa spot")}${f("stop_address","Address")}
