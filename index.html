@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Operation Lynda: Friends Board</title>
+<style>
+:root{--bg:#14102a;--card:#201a40;--ink:#f1edff;--mut:#a79fd0;--acc:#7cf5d4;--pink:#ff7ad9;--line:#3a3270}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;padding:16px;padding-bottom:60px}
+.wrap{max-width:760px;margin:0 auto}
+h1{font-size:22px;margin:6px 0 2px} h2{font-size:18px;margin:0 0 8px;color:var(--acc)}
+.sub{color:var(--mut);margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.tabs button{background:var(--card);color:var(--ink);border:1px solid var(--line);padding:9px 14px;border-radius:999px;font-size:15px;cursor:pointer}
+.tabs button.on{background:var(--acc);color:#102;border-color:var(--acc);font-weight:600}
+label{display:block;font-weight:600;margin:14px 0 2px}
+.help{color:var(--mut);font-size:14px;margin:0 0 5px}
+input,textarea{width:100%;background:#120e26;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;font-family:inherit;font-size:16px;line-height:1.4}
+textarea{min-height:84px;resize:vertical}
+button.go{background:var(--pink);color:#200;border:0;border-radius:10px;padding:12px 18px;font-size:16px;font-weight:700;cursor:pointer;margin-top:16px}
+button.alt{background:transparent;color:var(--acc);border:1px solid var(--acc);border-radius:10px;padding:10px 14px;font-size:15px;cursor:pointer}
+.ok{color:var(--acc);margin-left:10px}.err{color:#ff8a8a}
+.pill{display:inline-block;font-size:12px;background:#120e26;border:1px solid var(--line);border-radius:999px;padding:2px 9px;color:var(--mut);margin-left:6px}
+.f{margin:6px 0}.f b{color:var(--mut);font-weight:600;font-size:13px;display:block}
+.f span{white-space:pre-wrap}.empty{color:var(--mut);font-style:italic}
+.cm{border-top:1px solid var(--line);padding:8px 0}.cm small{color:var(--mut)}
+.blob{width:84px;height:84px;float:right;margin:0 0 6px 10px;image-rendering:pixelated;animation:fl 3s ease-in-out infinite}
+@keyframes fl{50%{transform:translateY(-6px)}}
+.warn{background:#3a1d3d;border:1px solid var(--pink);border-radius:10px;padding:10px;margin:12px 0;font-size:14px}
+</style>
+</head>
+<body><div class="wrap" id="app"></div>
+<script>
+const CONFIG = { url: "https://gtzzoayiqmjlqfigqrgn.supabase.co", anon: "sb_publishable_BhAR3uq_lOlqCHS8eM_Ajw_27BwoQ1P" };   // filled in at setup; blank = demo mode (data stays in your browser)
+
+const STORY = {
+  hook: "Frankie's birthday is Jan 10. The plan: a two-hour quest across Mesa that ends at a surprise party at her parents' house.",
+  blob: "A pixelated ghost blob version of Bare, called Ghost Bare, is astral-projecting from another dimension: the Party Dimension. His signal is weak and glitchy. He can only talk to Frankie through a flash drive, and to open a portal to the party he needs three TOKENS.",
+  flow: [
+    "11:00 Coffee. One of the friends 'runs into' them and swaps places with Bare, who sneaks off to get the party ready.",
+    "That friend hands Frankie a puzzle with a QR code. She scans it on her iPhone and meets the blob.",
+    "She visits three clue stops around Mesa (one per friend). Each friend's clue gives her a TOKEN word to tell the blob.",
+    "With all three tokens, the portal opens and the blob gives her the final clue to her parents' house, around 12:00 to 12:30.",
+  ],
+  tone: "Silly with a sweet finish. Gentle puzzles, hard to fail. Never embarrass her and never put her in an awkward spot with strangers.",
+  jokes: "We are the Lyndas (everything we care about is 'Lynda', including both cats). Years of RV life: frozen pipes, close quarters, hard times that made us closer. The colored-pencil lines that moved while stoned and looked like plain lines the next day. The California gate whose lock had dials we completely missed. Quoting Arrested Development, Parks and Rec and The Office. She crochets and does DIY and small crafts. Favorites: Castle Rock, Widows Bay, Wayward, Obsession, Poor Things.",
+};
+
+const FIELDS = [
+  ["name","Your name","What should the blob call you?",false],
+  ["relationship","How you know Frankie","One line. The blob may reference it.",false],
+  ["memory","A real memory or inside joke of yours with Frankie","The sweeter or funnier the better. It can inspire your clue.",true],
+  ["stop_name","Your Mesa spot","Somewhere easy to reach, public and fun for her. It could be a cafe, a shop, a park, a mural, a place you two love.",false],
+  ["stop_address","Address or how to find it","Be specific enough that she can find it.",false],
+  ["clue","Your clue (what the blob says to point her to your spot)","Gentle and a little silly. Think 'solvable in a couple of minutes', not 'brain-melting'.",true],
+  ["token_word","The TOKEN word she gets at your spot","One word or a short phrase, easy to type. What does she find, see or do there that reveals it?",false],
+  ["hint","A hint if she's stuck","The blob will give this when she asks for help.",true],
+  ["notes","Anything else","Props needed, your availability, worries, ideas for the others.",true],
+];
+
+/* ---- backend: Supabase RPC, or a local demo ---- */
+const demo = !CONFIG.url;
+async function rpc(fn, args){
+  if(demo) return demoRpc(fn, args);
+  const r = await fetch(CONFIG.url.replace(/\/$/,"") + "/rest/v1/rpc/" + fn, {
+    method:"POST",
+    headers:{"apikey":CONFIG.anon,"Authorization":"Bearer "+CONFIG.anon,"Content-Type":"application/json"},
+    body: JSON.stringify(args)});
+  if(!r.ok) throw new Error((await r.text()) || r.status);
+  const t = await r.text(); return t ? JSON.parse(t) : null;
+}
+function demoRpc(fn, a){
+  const db = JSON.parse(localStorage.getItem("demo-db")||"null") || {cards:[1,2,3].map(s=>({slot:s})),comments:[]};
+  const who = {"demo-admin":{role:"admin",slot:null},"demo-1":{role:"friend",slot:1},"demo-2":{role:"friend",slot:2},"demo-3":{role:"friend",slot:3}}[a.k];
+  const save=()=>localStorage.setItem("demo-db",JSON.stringify(db));
+  if(fn==="quest_who") return who||null;
+  if(!who) throw new Error("bad key");
+  if(fn==="quest_board") return db.cards;
+  if(fn==="quest_comments_list") return db.comments;
+  if(fn==="quest_comment_add"){ if((a.b||"").trim()) db.comments.push({id:db.comments.length+1,author:a.a,body:a.b,created_at:new Date().toISOString()}); save(); return null; }
+  if(fn==="quest_save"){ const s=who.role==="admin"?+a.p.slot:who.slot; Object.assign(db.cards.find(c=>c.slot===s),a.p,{slot:s,updated_at:new Date().toISOString()}); save(); return null; }
+  if(fn==="quest_export"){ if(who.role!=="admin") throw new Error("admin only"); return db; }
+}
+
+/* ---- ui ---- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s??"").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const K = new URLSearchParams(location.search).get("k") || "";
+let me = null, tab = "story", cards = [], comments = [];
+
+const BLOB = `<svg class="blob" viewBox="0 0 16 16" aria-hidden="true"><g fill="#7cf5d4"><rect x="5" y="2" width="6" height="1"/><rect x="3" y="3" width="10" height="1"/><rect x="2" y="4" width="12" height="8"/><rect x="2" y="12" width="3" height="2"/><rect x="6" y="12" width="4" height="1"/><rect x="11" y="12" width="3" height="2"/></g><g fill="#14102a"><rect x="5" y="6" width="2" height="2"/><rect x="9" y="6" width="2" height="2"/><rect x="6" y="10" width="4" height="1"/></g><g fill="#ff7ad9" opacity=".7"><rect x="0" y="7" width="2" height="1"/><rect x="14" y="5" width="2" height="1"/></g></svg>`;
+
+async function boot(){
+  const app = $("#app");
+  if(!K){ app.innerHTML = `<h1>Operation Lynda</h1><p class="sub">This page needs your personal link. Check the message Bare sent you.</p>`; return; }
+  try { me = await rpc("quest_who",{k:K}); } catch(e){ me=null; }
+  if(!me){ app.innerHTML = `<h1>Operation Lynda</h1><p class="sub err">That link doesn't look right. Ask Bare for a new one.</p>`; return; }
+  await refresh(); render();
+}
+async function refresh(){
+  [cards, comments] = await Promise.all([rpc("quest_board",{k:K}), rpc("quest_comments_list",{k:K})]);
+}
+function render(){
+  const admin = me.role==="admin";
+  const tabs = [["story","The story"], ...(admin?[]:[["mine","My part"]]), ["board","Everyone's ideas"], ...(admin?[["admin","Admin"]]:[])];
+  $("#app").innerHTML = `
+    <h1>Operation Lynda</h1>
+    <p class="sub">Frankie's birthday quest · friends' planning board${demo?' <span class="pill">demo mode</span>':''}</p>
+    <div class="warn">Secret! Frankie must not see this page. Don't share your link, and close it if she's nearby.</div>
+    <div class="tabs">${tabs.map(([id,l])=>`<button data-t="${id}" class="${tab===id?'on':''}">${l}</button>`).join("")}</div>
+    <div id="view"></div>`;
+  document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;render();});
+  ({story:vStory,mine:vMine,board:vBoard,admin:vAdmin})[tab]();
+}
+function vStory(){
+  $("#view").innerHTML = `<div class="card">${BLOB}<h2>The setup</h2><p>${esc(STORY.hook)}</p><p>${esc(STORY.blob)}</p></div>
+  <div class="card"><h2>How the day goes</h2><ol>${STORY.flow.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></div>
+  <div class="card"><h2>Your job</h2><p>Each of the three friends makes <b>one clue stop</b>: pick a spot in Mesa, write a clue that leads her there, and choose a TOKEN word she discovers at the spot. Fill in the "My part" tab. You can edit it any time, and you can see and comment on everyone else's ideas.</p></div>
+  <div class="card"><h2>Tone</h2><p>${esc(STORY.tone)}</p></div>
+  <div class="card"><h2>Inside jokes you can use</h2><p>${esc(STORY.jokes)}</p></div>`;
+}
+function vMine(){
+  const c = cards.find(x=>x.slot===me.slot)||{};
+  $("#view").innerHTML = `<div class="card"><h2>My part (stop #${me.slot})</h2><form id="f">
+    ${FIELDS.map(([k,l,h,big])=>`<label for="${k}">${l}</label><p class="help">${h}</p>${big?`<textarea id="${k}">${esc(c[k])}</textarea>`:`<input id="${k}" value="${esc(c[k])}">`}`).join("")}
+    <button class="go" type="submit">Save</button><span id="st"></span></form></div>`;
+  $("#f").onsubmit = async ev=>{ ev.preventDefault();
+    const p={}; FIELDS.forEach(([k])=>p[k]=$("#"+k).value);
+    $("#st").className=""; $("#st").textContent="Saving…";
+    try{ await rpc("quest_save",{k:K,p}); await refresh(); $("#st").className="ok"; $("#st").textContent="Saved ✓"; }
+    catch(e){ $("#st").className="err"; $("#st").textContent="Couldn't save: "+e.message; } };
+}
+function cardHtml(c){
+  const f=(k,l)=>`<div class="f"><b>${l}</b>${c[k]?`<span>${esc(c[k])}</span>`:`<span class="empty">not yet</span>`}</div>`;
+  return `<div class="card"><h2>Stop #${c.slot}${c.name?` · ${esc(c.name)}`:''}${me.role==="friend"&&me.slot===c.slot?'<span class="pill">you</span>':''}</h2>
+    ${f("relationship","Knows Frankie as")}${f("memory","Memory / inside joke")}${f("stop_name","Mesa spot")}${f("stop_address","Address")}
+    ${f("clue","Clue")}${f("token_word","Token word")}${f("hint","Hint")}${f("notes","Notes")}</div>`;
+}
+function vBoard(){
+  $("#view").innerHTML = cards.map(cardHtml).join("") + `<div class="card"><h2>Comments</h2><div id="cl">${
+    comments.length? comments.map(m=>`<div class="cm"><b>${esc(m.author||"?")}</b> <small>${new Date(m.created_at).toLocaleString()}</small><br>${esc(m.body)}</div>`).join("") : '<p class="empty">No comments yet.</p>'}</div>
+    <form id="cf"><label for="ca">Your name</label><input id="ca" value="${esc(localStorage.getItem("qa")||(cards.find(c=>c.slot===me.slot)||{}).name||"")}">
+    <label for="cb">Say something</label><textarea id="cb"></textarea><button class="go" type="submit">Post</button><span id="cs"></span></form></div>`;
+  $("#cf").onsubmit = async ev=>{ ev.preventDefault(); const a=$("#ca").value, b=$("#cb").value; localStorage.setItem("qa",a);
+    try{ await rpc("quest_comment_add",{k:K,a,b}); await refresh(); vBoard(); }catch(e){ $("#cs").className="err"; $("#cs").textContent=e.message; } };
+}
+function vAdmin(){
+  $("#view").innerHTML = `<div class="card"><h2>Export the story</h2><p class="help">Downloads everything friends have entered as one file. Send it to Claude to build the final quest.</p>
+    <button class="go" id="ex">Download story.json</button> <button class="alt" id="cp">Copy JSON</button><span id="es"></span></div>`;
+  const get = async()=>JSON.stringify({exportedAt:new Date().toISOString(), ...(await rpc("quest_export",{k:K}))},null,2);
+  $("#ex").onclick = async()=>{ try{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([await get()],{type:"application/json"})); a.download="story.json"; a.click(); }catch(e){ $("#es").className="err"; $("#es").textContent=e.message; } };
+  $("#cp").onclick = async()=>{ try{ await navigator.clipboard.writeText(await get()); $("#es").className="ok"; $("#es").textContent="Copied ✓"; }catch(e){ $("#es").className="err"; $("#es").textContent=e.message; } };
+}
+boot();
+</script>
+</body>
+</html>
