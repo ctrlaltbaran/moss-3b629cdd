@@ -136,9 +136,10 @@ async function rpc(fn, args){
 // Local demo backend (mirrors the SQL functions; join code "lynda", admin code "bossfrog")
 function demoRpc(fn, a){
   const db = JSON.parse(localStorage.getItem("demo2")||"null") || {users:[],groups:[],comments:[],sessions:{},nu:1,ng:1,nc:1};
-  db.cards = db.cards || []; db.ncd = db.ncd || 1;
+  db.cards = db.cards || []; db.ncd = db.ncd || 1; db.notes = db.notes || {};
+  if(!db.groups.some(g=>g.preset)){ Object.entries(PERSONAS).forEach(([r,x])=>db.groups.push({id:db.ng++,name:x.name,role:r,chosen:false,preset:true})); localStorage.setItem("demo2",JSON.stringify(db)); }
   const save=()=>localStorage.setItem("demo2",JSON.stringify(db));
-  const clean=()=>{ db.groups=db.groups.filter(g=>db.users.some(u=>u.group_ids.includes(g.id))); };
+  const clean=()=>{ db.groups=db.groups.filter(g=>g.preset||db.users.some(u=>u.group_ids.includes(g.id))); };
   const me=()=>{ const id=db.sessions[a.k]; const u=db.users.find(x=>x.id===id); if(!u) throw new Error("bad session"); return u; };
   const adminOnly=()=>{ const u=me(); if(!u.is_admin) throw new Error("admin only"); return u; };
   const session=u=>{ const t=Math.random().toString(36).slice(2)+Date.now().toString(36); db.sessions[t]=u.id; save(); return {session:t}; };
@@ -159,7 +160,7 @@ function demoRpc(fn, a){
       u.fails=0; return session(u); }
     case "qx_logout": delete db.sessions[a.k]; save(); return null;
     case "qx_state":{ const u=me(); return {me:{id:u.id,name:u.name,is_admin:u.is_admin},
-      users:db.users.map(x=>({id:x.id,name:x.name,group_ids:x.group_ids})).sort((p,q)=>p.name.localeCompare(q.name)), groups:db.groups, comments:db.comments, cards:db.cards.slice().sort((x,y)=>x.pos-y.pos||x.id-y.id)}; }
+      users:db.users.map(x=>({id:x.id,name:x.name,group_ids:x.group_ids})).sort((p,q)=>p.name.localeCompare(q.name)), groups:db.groups, comments:db.comments, cards:db.cards.slice().sort((x,y)=>x.pos-y.pos||x.id-y.id), notes:Object.fromEntries(Object.entries(db.notes).filter(([r])=>u.is_admin||db.groups.some(g=>g.role===r&&u.group_ids.includes(g.id))))}; }
     case "qx_group_create":{ const u=me(); const g={id:db.ng++,name:((a.gname||"").trim().slice(0,60))||"New group",role:null,chosen:false}; db.groups.push(g); u.group_ids.push(g.id); save(); return g.id; }
     case "qx_group_join":{ const u=me(); if(!db.groups.some(g=>g.id===a.gid)) throw new Error("no such group"); if(!u.group_ids.includes(a.gid)) u.group_ids.push(a.gid); save(); return null; }
     case "qx_group_leave":{ const u=me(); u.group_ids=u.group_ids.filter(x=>x!==a.gid); clean(); save(); return null; }
@@ -181,6 +182,7 @@ function demoRpc(fn, a){
     case "qx_admin_card_move":{ adminOnly(); const L=db.cards.slice().sort((x,y)=>x.pos-y.pos||x.id-y.id); const i=L.findIndex(c=>c.id===a.cid), j=i+(a.dirn<0?-1:1);
       if(i>=0&&j>=0&&j<L.length){ const t=L[i].pos; L[i].pos=L[j].pos; L[j].pos=t; if(L[i].pos===L[j].pos) L[i].pos+= (a.dirn<0?-1:1); } save(); return null; }
     case "qx_admin_cards_reset":{ adminOnly(); db.cards=(a.items||[]).map((e,i)=>({id:db.ncd++,pos:(i+1)*10,title:(e.title||"Untitled").slice(0,120),body:(e.body||"").slice(0,20000)})); save(); return null; }
+    case "qx_admin_note_save":{ adminOnly(); if(!PERSONAS[a.r]) throw new Error("bad character"); db.notes[a.r]=(a.bdy||"").slice(0,20000); save(); return null; }
     case "qx_admin_delete_group":{ adminOnly(); db.users.forEach(u=>{ u.group_ids=u.group_ids.filter(x=>x!==a.gid); }); db.groups=db.groups.filter(g=>g.id!==a.gid); save(); return null; }
     case "qx_export":{ adminOnly(); return {groups:db.groups.map(g=>({...g,members:db.users.filter(u=>u.group_ids.includes(g.id)).map(u=>u.name)})),
       unassigned:db.users.filter(u=>!u.group_ids.length).map(u=>u.name), comments:db.comments}; }
@@ -353,14 +355,15 @@ function vGroups(){
   const solo = S.users.filter(u=>!u.group_ids.length);
   $("#view").innerHTML = `
   <div class="card"><h2>Characters in the Court</h2>${characterList()}<p class="help">Several groups can play the same character. Bare picks the final lineup. Choose your character in "My group's card".</p></div>
-  <div class="card"><h2>Your groups</h2><p class="help">You can be in more than one group. For example, you could be on the road for a clue stop, then head to the house to bring a dish for the potluck and help plan the last scene.</p>${mine.length?mine.map(mg=>`<div class="row"><span class="grow"><b>${esc(mg.name)}</b> ${mg.role?`<span class="pill">${esc(PERSONAS[mg.role].one)}</span>`:'<span class="pill">no character yet</span>'}<br><span class="mem">Members: ${esc(membersOf(mg.id).join(", "))}</span></span><button class="alt" data-lv="${mg.id}">Leave</button></div>`).join(""):'<p class="empty">You are not in a group yet. Create one or join one below.</p>'}<span id="s1"></span></div>
-  <div class="card"><h2>Other groups</h2>${others.length?others.map(g=>`<div class="row"><span class="grow"><b>${esc(g.name)}</b> ${g.role?`<span class="pill">${esc(PERSONAS[g.role].one)}</span>`:''}<br><span class="mem">${esc(membersOf(g.id).join(", "))}</span></span><button class="alt" data-j="${g.id}">Join</button></div>`).join(""):'<p class="empty">No other groups to join yet.</p>'}<span id="s2"></span></div>
-  <div class="card"><h2>Create a group</h2><p class="help">Give it a name, like "Team Sam and Jo" or "The Midnight Witches". You stay in any groups you are already in.</p>
-    <form id="cg" class="row"><input class="grow" id="gn" placeholder="Group name"><button class="go" style="margin:0" type="submit">Create</button></form><span id="s3"></span></div>
+  <div class="card full"><h2>Pick your group</h2><p class="help">Each character below is a ready-made group. Tap <b>Join</b> to add yourself. Once you are in, the <b>My group's card</b> tab opens up with Bare's notes, ideas and tips for that group, and your group's planning form. You can be in more than one group, and you can leave any time.</p></div>
+  <div class="card"><h2>Your groups</h2><p class="help">You can be in more than one group. For example, you could be on the road for a clue stop, then head to the house to bring a dish for the potluck and help plan the last scene.</p>${mine.length?mine.map(mg=>`<div class="row"><span class="grow"><b>${esc(mg.name)}</b> ${mg.role?`<span class="pill">${esc(PERSONAS[mg.role].one)}</span>`:'<span class="pill">no character yet</span>'}<br><span class="mem">Members: ${esc(membersOf(mg.id).join(", "))}</span></span><button class="alt" data-lv="${mg.id}">Leave</button></div>`).join(""):'<p class="empty">You are not in a group yet. Join one below.</p>'}<span id="s1"></span></div>
+  <div class="card"><h2>Groups you can join</h2>${others.length?others.map(g=>`<div class="row"><span class="grow"><b>${esc(g.name)}</b> ${g.role?`<span class="pill">${esc(PERSONAS[g.role].one)}</span>`:''}<br><span class="mem">${esc(membersOf(g.id).join(", "))}</span></span><button class="alt" data-j="${g.id}">Join</button></div>`).join(""):'<p class="empty">No other groups to join yet.</p>'}<span id="s2"></span></div>
+  ${S.me.is_admin?`<div class="card"><h2>Create another group</h2><p class="help">Only you can make extra groups, for example a second team of Hedge Witches. Pick its character afterwards in My group's card.</p>
+    <form id="cg" class="row"><input class="grow" id="gn" placeholder="Group name"><button class="go" style="margin:0" type="submit">Create</button></form><span id="s3"></span></div>`:''}
   <div class="card"><h2>Not in a group yet</h2><p>${solo.length?esc(solo.map(u=>u.name).join(", ")):'<span class="empty">everyone has a group</span>'}</p></div>`;
   document.querySelectorAll("[data-lv]").forEach(b=>b.onclick=async()=>{ await act("qx_group_leave",{gid:+b.dataset.lv}, "#s1"); render(); });
   document.querySelectorAll("[data-j]").forEach(b=>b.onclick=async()=>{ await act("qx_group_join",{gid:+b.dataset.j}); render(); });
-  $("#cg").onsubmit=async ev=>{ ev.preventDefault(); const id=await act("qx_group_create",{gname:$("#gn").value}, "#s3"); if(id) curGid=id; render(); };
+  if($("#cg")) $("#cg").onsubmit=async ev=>{ ev.preventDefault(); const id=await act("qx_group_create",{gname:$("#gn").value}, "#s3"); if(id) curGid=id; render(); };
 }
 
 function vMine(){
@@ -370,16 +373,18 @@ function vMine(){
   const mineAll = myGroups();
   $("#view").innerHTML = `
   ${mineAll.length>1?`<div class="card"><h2>Which group?</h2><p class="help">You are in ${mineAll.length} groups. Pick the one to edit.</p><select id="gsel">${mineAll.map(x=>`<option value="${x.id}" ${x.id===g.id?'selected':''}>${esc(x.name)}${x.role?' ('+esc(PERSONAS[x.role].one)+')':''}</option>`).join("")}</select></div>`:''}
-  <div class="card"><h2>Your group's character</h2><p class="help">Members: ${esc(membersOf(g.id).join(", "))}. Pick who you want to be in the Court. Other groups can pick the same one, and Bare chooses the final lineup.</p>
+  <div class="card"><h2>${esc(g.name)}: members</h2><p class="help">${esc(membersOf(g.id).join(", ")||"nobody yet")}. Everyone in the group edits the same card below.</p>${(S.me.is_admin||!g.role)?`
+    <p class="help">${S.me.is_admin?"Admin: you can change this group's character.":"Pick a character for this group."}</p>
     <div class="row"><select class="grow" id="rs"><option value="">(no character yet)</option><optgroup label="On the road with Frankie">${Object.entries(PERSONAS).filter(([r,x])=>!x.house).map(([r,x])=>`<option value="${r}" ${g.role===r?'selected':''}>${esc(x.name)}</option>`).join("")}</optgroup><optgroup label="At the party house">${Object.entries(PERSONAS).filter(([r,x])=>x.house).map(([r,x])=>`<option value="${r}" ${g.role===r?'selected':''}>${esc(x.name)}</option>`).join("")}</optgroup></select>
-    <button class="alt" id="rb">Choose</button><span id="s1"></span></div></div>
+    <button class="alt" id="rb">Choose</button><span id="s1"></span></div>`:''}</div>
+  ${S.notes&&S.notes[g.role]?`<div class="card"><h2>Notes from Bare for ${esc(pe?pe.name:g.name)}</h2>${md(S.notes[g.role])}</div>`:''}
   ${pe?`<div class="card"><h2>${esc(pe.name)}</h2><p>${esc(pe.blurb)}</p><p class="help">${esc(pe.tip)}</p><p class="help"><b>Spot ideas:</b> ${esc(pe.spots)}</p></div>
   <div class="card"><h2>${esc(g.name)}</h2><form id="f">
     <label for="name">Group name</label><input id="name" value="${esc(g.name)}">
     ${fieldsFor(g.role).map(([k,l,h,big])=>`<label for="${k}">${l}</label><p class="help">${h}</p>${big?`<textarea id="${k}">${esc(g[k])}</textarea>`:`<input id="${k}" value="${esc(g[k])}">`}`).join("")}
     <button class="go" type="submit">Save</button><span id="st"></span></form></div>`:`<div class="card"><p class="empty">Choose a character above to see your group's form.</p></div>`}`;
   if($("#gsel")) $("#gsel").onchange=()=>{ curGid=+$("#gsel").value; render(); };
-  $("#rb").onclick=async()=>{ await act("qx_claim_role",{gid:g.id,r:$("#rs").value||null},"#s1"); render(); };
+  if($("#rb")) $("#rb").onclick=async()=>{ await act("qx_claim_role",{gid:g.id,r:$("#rs").value||null},"#s1"); render(); };
   if($("#f")) $("#f").onsubmit=async ev=>{ ev.preventDefault();
     const p={name:$("#name").value}; fieldsFor(g.role).forEach(([k])=>p[k]=$("#"+k).value);
     await act("qx_group_save",{gid:g.id,p},"#st"); };
@@ -470,6 +475,9 @@ function vAdmin(){
     <button class="go" id="ex">Download story.json</button> <button class="alt" id="cp">Copy JSON</button><span id="es"></span></div>
   <div class="card"><h2>People</h2>${S.users.map(u=>`<div class="row"><span class="grow"><b>${esc(u.name)}</b>${u.id===S.me.id?' <span class="pill">you</span>':''}<br>${S.groups.length?S.groups.map(g=>`<button class="alt" style="padding:3px 8px;font-size:13px;margin:2px 4px 2px 0;${u.group_ids.includes(g.id)?'':'opacity:.45'}" data-m="${u.id}:${g.id}:${u.group_ids.includes(g.id)?0:1}">${u.group_ids.includes(g.id)?'✓ ':''}${esc(g.name)}</button>`).join(""):'<span class="mem">no groups yet</span>'}</span><button class="alt" data-rp="${u.id}">Reset PIN</button>${u.id===S.me.id?'':`<button class="alt" data-rm="${u.id}">Remove</button>`}</div>`).join("")}<p class="help">Tap a group name to add or remove that person.</p><span id="s1"></span></div>
   <div class="card"><h2>Groups</h2>${S.groups.length?S.groups.map(g=>`<div class="row"><span class="grow"><b>${esc(g.name)}</b></span><select data-g="${g.id}"><option value="">(no character)</option>${Object.entries(PERSONAS).map(([r,x])=>`<option value="${r}" ${g.role===r?'selected':''}>${esc(x.one)}</option>`).join("")}</select><button class="alt" data-c="${g.id}" data-v="${g.chosen?0:1}">${g.chosen?'Chosen ✓':'Choose'}</button><button class="alt" data-d="${g.id}">Delete</button></div>`).join(""):'<p class="empty">No groups.</p>'}<p class="help">"Choose" marks the groups you will use in the final quest.</p><span id="s2"></span></div>`;
+  const gaCard=`<div class="card full"><h2>Notes for each group</h2><p class="help">Ideas, tips and instructions that only members of that character's groups can see (plus you). Same formatting as the story cards.</p>${Object.entries(PERSONAS).map(([r,x])=>`<label for="n_${r}">${esc(x.name)}</label><textarea id="n_${r}" style="min-height:110px">${esc((S.notes||{})[r]||"")}</textarea><div class="row"><button class="alt" data-ns="${r}">Save notes</button><span id="ns_${r}"></span></div>`).join("")}</div>`;
+  $("#view").insertAdjacentHTML("beforeend",gaCard);
+  document.querySelectorAll("[data-ns]").forEach(b=>b.onclick=async()=>{ const r=b.dataset.ns; const ok=await act("qx_admin_note_save",{r:r,bdy:$("#n_"+r).value},"#ns_"+r); if(ok!==undefined){ const st=$("#ns_"+r); st.className="ok"; st.textContent="Saved ✓"; } });
   const get = async()=>JSON.stringify({exportedAt:new Date().toISOString(), ...(await rpc("qx_export",{k:K}))},null,2);
   $("#ex").onclick=async()=>{ try{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([await get()],{type:"application/json"})); a.download="story.json"; a.click(); }catch(e){ $("#es").className="err"; $("#es").textContent=e.message; } };
   $("#cp").onclick=async()=>{ try{ await navigator.clipboard.writeText(await get()); $("#es").className="ok"; $("#es").textContent="Copied ✓"; }catch(e){ $("#es").className="err"; $("#es").textContent=e.message; } };
