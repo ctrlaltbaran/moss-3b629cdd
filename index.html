@@ -62,16 +62,16 @@ const STORY = {
   flow: [
     "10:00 Coffee and a small snack, tentatively at Hodgepodge Cafe in Mesa. Pick spots for your clue that are nearby and easy to reach from there. When the guide is close, they text Bare. Bare says they have to step out, 'disappears' to meet the guide outside, and hands over the puzzle with the QR code. Then the guide comes in, 'runs into' Frankie, and takes Bare's place while Bare sneaks off to get the party ready.",
     "The guide hands Frankie a puzzle with a QR code. She scans it on her iPhone and meets Ghost-Bare, and the guide drives her around to the clue stops and then to the party.",
-    "She visits three clue stops around Mesa (one per group of friends). At each stop a friend meets her, and once she solves their clue they hand her a TOKEN (Bare provides the tokens). She tells Ghost-Bare each token.",
-    "With all three tokens, the portal opens and Ghost-Bare gives her the final clue to her parents' house, with the goal of arriving by 12:00 noon.",
-    "At the house, Frankie uses the tokens to open the Gate. This is the big scene: everyone comes out of hiding and she steps through into the Court of Lynda, which is the surprise party. The house is dressed in the theme, and the food is a potluck.",
+    "She visits two clue stops around Mesa (the Hedge Witches and the Archivists). At each stop a friend meets her, and once she solves their clue they hand her a TOKEN (Bare provides the tokens). She scans each token into Ghost-Bare.",
+    "With two tokens in hand, Ghost-Bare gives her the final clue to her parents' house, with the goal of arriving by 12:00 noon.",
+    "At the house, the Gatekeepers guard the Gate, which is the front door. A dial padlock puzzle earns her the third token (the Key). Then she opens the Gate. This is the big scene: everyone comes out of hiding and she steps through into the Court of Lynda, which is the surprise party. The house is dressed in the theme, and the food is a potluck.",
   ],
   plot: [
     "Over coffee, Bare vanishes. A friend sits down in their place, with a mysterious puzzle and a QR code.",
     "Scanning it wakes Ghost-Bare: a glitchy, pixelated ghost of Bare, messaging Frankie from the Court of Lynda, a hidden leafy realm where the party is waiting.",
-    "The Gate between the realms is sealed. To open it, Ghost-Bare needs three tokens (a Leaf, a Moonstone and a third, likely a Key), held by three keepers somewhere in Mesa.",
-    "Each keeper (the Hedge Witches, the Archivists and the Gatekeepers) gives her a clue built on a real memory or in-joke. Solving it earns a token, and she scans it into Ghost-Bare. The app shifts from plum purple to moss green as the signal clears.",
-    "The last clue leads to her parents' house. She opens the Gate with the tokens, everyone comes out of hiding, and she walks through into the Court of Lynda, a potluck party in her honor.",
+    "The Gate between the realms is sealed. To open it, Ghost-Bare needs three tokens (a Leaf, a Moonstone and a third, likely a Key), held by three keepers: two somewhere in Mesa, and one guarding the Gate itself.",
+    "The Hedge Witches and the Archivists each give her a clue built on a real memory or in-joke. Solving it earns a token, and she scans it into Ghost-Bare. The app shifts from plum purple to moss green as the signal clears.",
+    "The last clue leads to her parents' house, where the Gatekeepers guard the Gate (the front door) with a dial padlock, just like the one she and Bare missed in California. Their puzzle earns her the Key, she opens the Gate with all three tokens, everyone comes out of hiding, and she walks through into the Court of Lynda, a potluck party in her honor.",
   ],
   vibe: "Cozy, mysterious and funny, with a sweet finish. Ghost-Bare is deadpan and dramatically loving, with a glitchy signal and running jokes (everything is Lynda, the signal is terrible, there is always a dial you missed). Think plum purple and woodland moss, big leafy plants, candlelight, and zero roses.",
   tone: "Silly with a sweet finish. Gentle puzzles, hard to fail. Never embarrass her and never put her in an awkward spot with strangers.",
@@ -82,10 +82,10 @@ const PERSONAS = {
   herald:{name:"The Heralds", one:"Herald", blurb:"The guides and drivers. They meet us at the cafe, take Bare's place, give Frankie the QR puzzle, and drive her between realms (the clue stops, then the party).", tip:"Think: a travelling storyteller, a royal courier, a knight who happens to own a car.", spots:"The cafe and the car"},
   witch:{name:"The Hedge Witches", one:"Hedge Witch", blurb:"Leafy plants, herbs, potions, charms and cozy magic. A clue stop with a witchy cottagecore feel.", tip:"Clue ideas: a missing ingredient, a potion recipe, a charm to find. Something handmade, leafy or green works well.", spots:"A plant nursery, farmers market, craft store, greenhouse or plant shop"},
   archivist:{name:"The Archivists", one:"Archivist", blurb:"Keepers of stories and memories. A clue stop built from a real memory with Frankie.", tip:"Clue ideas: a riddle from a memory only you two share, a quote, a 'page' from a story about the two of you.", spots:"A bookstore, library, art spot, mural or museum"},
-  gatekeeper:{name:"The Gatekeepers", one:"Gatekeeper", blurb:"They guard the gate and test her. A clue stop with a lock, a password or a riddle at a gate.", tip:"Clue ideas: a lock or dial puzzle (a nod to the California gate), a riddle at a gate, a secret password.", spots:"A gate, park entrance, trailhead, sculpture or archway"},
-  builder:{name:"The Court Builders", one:"Court Builder", house:true, blurb:"Set up and decorate the house so it feels like the Court of Lynda: big leafy plants, moss, mushrooms, candles, fairy lights, plum and moss colors.", tip:"Ideas: a leafy entryway, moss and plant corners, plum and green lighting, a 'portal' doorway, a welcome sign, a photo spot. Borrow plants if you can.", spots:"Anywhere: you help at the party house"},
+  gatekeeper:{name:"The Gatekeepers", one:"Gatekeeper", house:true, blurb:"They guard the Gate, which is the front door of her parents' house. A dial padlock puzzle (a nod to the California gate) earns her the final token.", tip:"Clue ideas: a number-dial padlock whose code is the answer to a riddle, a secret password, a last test before the Gate opens.", spots:"Anywhere: you guard the front door at the party house"},
+  builder:{name:"The Court Builders", one:"Court Builder", house:true, blurb:"Set up and decorate the house so it feels like the Court of Lynda: big leafy plants, moss, mushrooms, candles, fairy lights, plum and moss colors.", tip:"Ideas: a leafy entryway, moss and plant corners, plum and green lighting, a leafy frame around the front door (the Gate), a welcome sign, a photo spot. Borrow plants if you can.", spots:"Anywhere: you help at the party house"},
   feast:{name:"The Feast Keepers", one:"Feast Keeper", house:true, blurb:"Run the potluck. Coordinate who brings what, plan a themed menu of finger foods and brunchy drinks, and keep the table organized and labeled.", tip:"Plan: finger foods like macarons, cookies, tarts and pastries, plus brunchy drinks like mojitos and mimosas with non-alcoholic versions too. Ideas for theme: green and plum colors, 'potion' labels on the drinks, mushroom or leaf-shaped treats. Skip honey cakes and tea (Frankie is not a fan). Collect dietary needs.", spots:"Anywhere: you help at the party house"},
-  portal:{name:"The Portal Crew", one:"Portal Crew", house:true, blurb:"Coordinate the big scene: when Frankie opens the Gate with the tokens, everyone comes out of hiding and she steps through into the Court of Lynda.", tip:"Ideas: hiding spots, cues for when to appear, a doorway or curtain for the portal, lighting and music changes, a countdown, who is the first face she sees, photos or video of the moment.", spots:"Anywhere: you help at the party house"},
+  portal:{name:"The Portal Crew", one:"Portal Crew", house:true, blurb:"Coordinate the big scene: when Frankie opens the Gate with the tokens, everyone comes out of hiding and she steps through into the Court of Lynda.", tip:"Ideas: hiding spots, cues for when to appear, dressing the front door as the Gate, lighting and music changes, a countdown, who is the first face she sees, photos or video of the moment.", spots:"Anywhere: you help at the party house"},
 };
 const ROLES = Object.fromEntries(Object.entries(PERSONAS).map(([k,v])=>[k,v.name]));
 const FIELDS = [
@@ -117,9 +117,19 @@ const FIELDS_PARTY = [
   ["gift","Gift idea (optional)","What you plan to give her, so we can avoid duplicates.",true],
   ["notes","Anything else","Timing, availability, questions.",true],
 ];
-const fieldsFor = role => role==="herald" ? FIELDS_CAFE : (PERSONAS[role]&&PERSONAS[role].house) ? FIELDS_PARTY : FIELDS;
+const FIELDS_GATE = [
+  ["relationship","How do you know Frankie?","One short line.",false],
+  ["memory","A memory you share with her","Could shape the riddle.",true],
+  ["clue","Your riddle","The riddle or puzzle whose answer is the padlock's code. A number that means something to her.",true],
+  ["token_word","How she earns the Key","What she does at the door. Bare gives you the Key token card to hand over.",true],
+  ["hint","A hint if she's stuck","For example: 'Have you tried spinning the dials?'",true],
+  ["gift","Gift idea (optional)","What you plan to give her, so we can avoid duplicates.",true],
+  ["notes","Anything else","Props, timing, questions.",true],
+];
+const fieldsFor = role => role==="gatekeeper" ? FIELDS_GATE : role==="herald" ? FIELDS_CAFE : (PERSONAS[role]&&PERSONAS[role].house) ? FIELDS_PARTY : FIELDS;
 const LABELS_CAFE = {relationship:"Knows Frankie as",memory:"Memory",clue:"Cover story",token_word:"How they hand over the QR puzzle",hint:"QR puzzle ideas",gift:"Planning to give",notes:"Notes"};
 const LABELS_PARTY = {relationship:"Knows Frankie as",clue:"What they'll take on",token_word:"What they need",hint:"Theme ideas",memory:"Memory",gift:"Planning to give",notes:"Notes"};
+const LABELS_GATE = {relationship:"Knows Frankie as",memory:"Memory",clue:"Riddle",token_word:"How she earns the Key",hint:"Hint",gift:"Planning to give",notes:"Notes"};
 const LABELS_STOP = {relationship:"Knows Frankie as",memory:"Memory",stop_name:"Mesa spot",stop_address:"Address",clue:"Clue",token_word:"How she earns the token",hint:"Hint",gift:"Planning to give",notes:"Notes"};
 
 /* ---- backend: Supabase RPC, or a local demo ---- */
@@ -354,8 +364,8 @@ function defaultCards(){
     {title:"The setup", body: STORY.hook+"\n\n"+STORY.blob+"\n\n## The story in five beats\n\n"+numbered(STORY.plot)+"\n\n## The vibe\n\n"+STORY.vibe},
     {title:"Two ways to help", body:
 "**You don't have to be part of the clues on the road.** There are two kinds of jobs:\n\n"+
-"- **On the road with Frankie:** the Herald (guide and driver) and the three clue stops (Hedge Witches, Archivists, Gatekeepers).\n"+
-"- **At the party house:** the **Court Builders** (set up and decorate), the **Feast Keepers** (run the potluck of finger foods and brunchy drinks), and the **Portal Crew** (coordinate the big scene when she opens the Gate and everyone comes out of hiding).\n\n"+
+"- **On the road with Frankie:** the Herald (guide and driver) and the two clue stops (Hedge Witches and Archivists).\n"+
+"- **At the party house:** the **Gatekeepers** (guard the front door, the Gate, with the dial padlock and give her the last token), the **Court Builders** (set up and decorate), the **Feast Keepers** (run the potluck of finger foods and brunchy drinks), and the **Portal Crew** (coordinate the big scene when she opens the Gate and everyone comes out of hiding).\n\n"+
 "Pick whatever fits you. Many hands help, and the party needs just as much love as the quest.\n\n"+
 "**It's okay to be in more than one group.** For example, you could be on the road for clue stop 2, and once that's done, head over to the house, bring a dish for the potluck, and help plan the last scene."},
     {title:"The theme: the Court of Lynda", body:
@@ -366,7 +376,8 @@ function defaultCards(){
     {title:"The characters", body: bullets(Object.values(PERSONAS).map(x=>"**"+x.name+":** "+x.blurb))+"\n\nYou can be a group of friends playing one character, like \"the Hedge Witches.\" Several groups can pick the same character, and Bare will choose the final lineup."},
     {title:"What we need", body: numbered([
 "**A Herald (guide and driver).** Someone who meets us at the cafe. Text Bare when you're close. Bare will slip outside to hand you the puzzle with the QR code that starts the game. You then come in, 'run into' Frankie, take Bare's place, give her the puzzle, and drive her around to the clue stops and on to the party.",
-"**Three clue stops.** Each is run by a group playing a character (Hedge Witches, Archivists or Gatekeepers). Pick a spot in Mesa, write a clue that leads her there, and meet her at the spot.",
+"**Two clue stops in Mesa.** Run by the Hedge Witches and the Archivists. Pick a spot in Mesa, write a clue that leads her there, and meet her at the spot.",
+"**The Gatekeepers at the house.** They guard the Gate (the front door of her parents' house) with a dial padlock puzzle and give her the third token, the Key.",
 "**Party helpers.** A team to **decorate the house in the theme**, a team to **run the potluck**, and a **Portal Crew** to plan the scene when she opens the Gate, everyone comes out of hiding, and she walks through into the party.",
 "**Three tokens.** **Bare will provide the tokens** (as QR cards). You don't make them up. Once she solves your clue, you hand her your token, and she scans it into Ghost-Bare to open the Gate."])},
     {title:"Gifts", body:
@@ -376,7 +387,7 @@ function defaultCards(){
 "Each group card has an optional spot to share what you plan to give, so we can avoid duplicates."},
     {title:"How to take part", body: numbered([
 "Go to the **Groups** tab. Create a group (even a group of one) or join a friend's. You can join more than one.",
-"Choose a character for your group: on the road (**Herald**, **Hedge Witches**, **Archivists**, **Gatekeepers**) or at the party house (**Court Builders**, **Feast Keepers**, **Portal Crew**). More than one group can choose the same character.",
+"Choose a character for your group: on the road (**Herald**, **Hedge Witches**, **Archivists**) or at the party house (**Gatekeepers**, **Court Builders**, **Feast Keepers**, **Portal Crew**). More than one group can choose the same character.",
 "Fill in **My group's card**. Everyone in your group edits the same card, so coordinate. You can change it any time.",
 "Read everyone else's ideas under **Everyone's ideas** and leave comments."])},
     {title:"How the day goes", body: numbered(STORY.flow)},
@@ -419,13 +430,13 @@ function vStory(){
 }
 
 const DUTIES = {
-  herald:["Meet us at the cafe and text Bare when you are close","Take the puzzle and QR code from Bare outside, then 'run into' Frankie and take Bare's place","Drive Frankie to each clue stop and on to the party","Keep her on schedule and keep the mood fun","Carry a phone charger and the backup paper card"],
+  herald:["Meet us at the cafe and text Bare when you are close","Take the puzzle and QR code from Bare outside, then 'run into' Frankie and take Bare's place","Drive Frankie to the two clue stops and on to the party","Keep her on schedule and keep the mood fun","Carry a phone charger and the backup paper card"],
   witch:["Pick a leafy, witchy spot in Mesa (plant shop, nursery, market)","Write a clue that leads her there, built on your own memory with her","Meet her at the spot and set the scene (apron, herbs, a potion or charm)","Hand her your token when she solves the clue","Send the address and a short hint ahead of time"],
   archivist:["Pick a spot in Mesa that fits stories and memories (bookstore, library, mural)","Write a riddle or 'page' from a real memory the two of you share","Meet her there and give her your token when she solves it","Add a short personal note about why that memory matters"],
-  gatekeeper:["Pick a gate, archway or entrance in Mesa","Set up a lock, dial, password or riddle for her to solve","Meet her there as the guard who tests her, then hand over the token","Bring the combination padlock if you like (a nod to the California gate)"],
+  gatekeeper:["Guard the front door of the party house, which is the Gate","Set up the dial padlock and write the riddle that gives her the code","Hide with the others until she arrives, then be the guard who tests her","Hand her the Key token when it opens, so she can open the Gate","Coordinate with the Portal Crew on timing and the big scene"],
   builder:["Set up and decorate the party house in the Court of Lynda look","Borrow big leafy plants, moss, fairy lights and LED candles","Plan the entry, a photo spot and a welcome sign","Be at the house early to finish before Frankie arrives","Help clean up afterwards"],
   feast:["Coordinate who brings what for the potluck","Plan the menu: finger foods and brunchy drinks, with non-alcoholic options","Collect dietary needs and label the dishes","Set up and keep the food table tidy during the party","Skip honey cakes and tea"],
-  portal:["Plan the big scene when she opens the Gate and everyone appears","Choose hiding spots and a cue for when everyone comes out","Set up the portal doorway, curtain or arch, plus lights and music changes","Assign someone to film the moment and someone to greet her first","Run a quick rehearsal before she arrives"]
+  portal:["Plan the big scene when she opens the Gate and everyone appears","Choose hiding spots and a cue for when everyone comes out","Dress the front door of the house as the Gate (leaves, lights, a sign), plus music changes","Assign someone to film the moment and someone to greet her first","Run a quick rehearsal before she arrives"]
 };
 function characterList(){
   return Object.entries(PERSONAS).map(([r,pe])=>{ const gs=S.groups.filter(x=>x.role===r);
@@ -485,7 +496,7 @@ function vMine(){
 }
 
 function groupCard(g){
-  const L = g.role==="herald" ? LABELS_CAFE : (PERSONAS[g.role]&&PERSONAS[g.role].house) ? LABELS_PARTY : LABELS_STOP;
+  const L = g.role==="gatekeeper" ? LABELS_GATE : g.role==="herald" ? LABELS_CAFE : (PERSONAS[g.role]&&PERSONAS[g.role].house) ? LABELS_PARTY : LABELS_STOP;
   const filled = Object.entries(L).filter(([k])=>g[k]);
   return `<div class="card"><h2>${esc(g.name)}${g.chosen?'<span class="pill">chosen</span>':''}${isMine(g)?'<span class="pill">your group</span>':''}</h2><p class="mem">${esc(membersOf(g.id).join(", ")||"no members yet")}</p>
     ${filled.length?filled.map(([k,l])=>`<div class="f"><b>${l}</b><span>${esc(g[k])}</span></div>`).join(""):'<p class="empty">Nothing added yet.</p>'}</div>`;
@@ -516,15 +527,15 @@ const PROPS = [
     ["Third token card with QR code (likely a Key)", "Pair with a small key. Final choice still open."],
     ["Small bags, envelopes or ribbon", "So each friend can present their token in style."],
   ]],
-  ["Clue stops (by character)", [
+  ["Clue stops and the Gate (by character)", [
     ["Hedge Witches: a plant pot, herb bundle or apron", "A witchy-cottagecore look. Leafy and green."],
     ["Archivists: a book or journal", "For a riddle built from a real memory."],
-    ["Gatekeepers: a combination padlock with number dials", "A callback to the California gate where you both missed the dials. Bare plans to supply it (a few dollars)."],
+    ["Gatekeepers: a combination padlock with number dials", "For the front door Gate at the house. A callback to the California gate where you both missed the dials. Bare plans to supply it (a few dollars)."],
     ["Small lockbox, pouch or tin for the padlock", "The Key token card goes inside, locked with the dial padlock."],
     ["Clue cards for each stop", "Written clues, printed or handwritten, in the theme."],
   ]],
   ["The finale: the portal scene", [
-    ["Doorway, curtain or leafy arch", "The portal she walks through. Fairy lights and plants around it."],
+    ["Front door dressed as the Gate", "The Gate is the front door of her parents' house. Leafy garland, fairy lights, a sign. Handmade is perfect."],
     ["Speaker and a music cue", "A music change when she opens the Gate."],
     ["Hiding spots plan and a text cue for guests", "Everyone out of sight, then they appear on the cue."],
     ["Phone on a tripod or a camera operator", "To film the moment she walks through."],
