@@ -38,6 +38,9 @@ button.lnk{background:none;border:0;color:var(--mut);text-decoration:underline;c
 .cm{border-top:1px solid var(--line);padding:8px 0}.cm small{color:var(--mut)}
 .blob{width:84px;height:84px;float:right;margin:0 0 6px 10px;image-rendering:pixelated;animation:fl 3s ease-in-out infinite}
 @keyframes fl{50%{transform:translateY(-6px)}}
+#helpq{position:fixed;right:16px;bottom:16px;width:48px;height:48px;border-radius:50%;font-size:24px;font-weight:700;padding:0;z-index:50;background:var(--pink);color:#12081f;border:0;box-shadow:0 2px 10px #0008}
+#helpbox{position:fixed;inset:0;background:#000a;z-index:60;display:flex;align-items:flex-end;justify-content:center}
+#helpbox .hb{background:#1c1535;border:1px solid #3a2f66;border-radius:16px 16px 0 0;width:100%;max-width:640px;max-height:75vh;overflow:auto;padding:16px 18px 24px}
 .card.full{grid-column:1/-1}
 .card.mine{border-color:var(--teal,#6ef2d1)}
 .mdh{font-size:16px;margin:14px 0 6px;color:var(--pink)}
@@ -86,41 +89,38 @@ const PERSONAS = {
 };
 const ROLES = Object.fromEntries(Object.entries(PERSONAS).map(([k,v])=>[k,v.name]));
 const FIELDS = [
-  ["relationship","How you know Frankie","One line (or a line per person if you are a group). Ghost-Bare may reference it.",false],
-  ["memory","A real memory or inside joke of yours with Frankie","Your own memory with her. The sweeter or funnier the better. It can inspire your clue and your spot.",true],
-  ["stop_name","Your Mesa spot","Somewhere easy to reach from Hodgepodge Cafe (our tentative coffee spot), public and fun for her. It could be a cafe, a shop, a park, a mural, a place you two love.",false],
-  ["stop_address","Address or how to find it","Be specific enough that she can find it.",false],
-  ["clue","Your clue (what Ghost-Bare says to point her to your spot)","Gentle and a little silly. Think 'solvable in a couple of minutes', not 'brain-melting'.",true],
-  ["token_word","What she does to earn the token from you","Bare will give you the token to hand over. Describe the small thing she solves, answers or does at your spot before you give it to her.",true],
-  ["hint","A hint if she's stuck","Ghost-Bare will give this when she asks for help.",true],
-  ["gift","What you're planning to give Frankie (optional)","Totally optional. It helps us avoid duplicates and share ideas. Give whatever you like.",true],
-  ["message","A message for Frankie (optional)","A short note or memory. We may read it at the party or put it in a card.",true],
-  ["notes","Anything else","Props needed, your availability, worries, ideas for the others.",true],
+  ["relationship","How do you know Frankie?","One short line.",false],
+  ["memory","A memory you share with her","Your own favorite moment. We'll build the clue around it.",true],
+  ["stop_name","Your spot in Mesa","Easy to reach from Hodgepodge Cafe. A cafe, shop, park, mural or place you two love.",false],
+  ["stop_address","Address","So she can find it.",false],
+  ["clue","Your clue","What Ghost-Bare tells her to lead her to you. Short, silly, solvable in a couple of minutes.",true],
+  ["token_word","What she does to earn the token","The small thing she solves or does at your spot. Bare gives you the token to hand over.",true],
+  ["hint","A hint if she's stuck","Ghost-Bare shares it when she asks for help.",true],
+  ["gift","Gift idea (optional)","What you plan to give her, so we can avoid duplicates.",true],
+  ["notes","Anything else","Props, timing, questions.",true],
 ];
 const FIELDS_CAFE = [
-  ["relationship","How you know Frankie","One line (or a line per person if you are a group).",false],
-  ["memory","A real memory or inside joke of yours with Frankie","Your own memory with her. It can shape how you greet her.",true],
-  ["clue","Your cover story for 'running into' her","How do you show up at the cafe and explain taking Bare's place? Keep it believable and a little silly. Remember you will be her guide and driver for the rest of the morning.",true],
-  ["token_word","How you'll give her the QR puzzle","Bare will hand you the puzzle and QR code outside the cafe. How do you present it to her? Think a little mystery, not frustrating.",true],
-  ["hint","Ideas for the QR puzzle itself","For example a torn-up or scrambled QR code, or a riddle that leads to it. Bare will make the real QR code.",true],
-  ["gift","What you're planning to give Frankie (optional)","Totally optional. It helps us avoid duplicates and share ideas. Give whatever you like.",true],
-  ["message","A message for Frankie (optional)","A short note or memory. We may read it at the party or put it in a card.",true],
-  ["notes","Anything else","Can you drive? What car, and how many people fit? Timing worries, props, availability, ideas for the route.",true],
+  ["relationship","How do you know Frankie?","One short line.",false],
+  ["memory","A memory you share with her","It can shape how you greet her.",true],
+  ["clue","Your cover story","How you 'run into' her at the cafe and take Bare's place.",true],
+  ["token_word","How you hand over the QR puzzle","Bare gives you the puzzle outside. How do you present it? A little mystery, not frustrating.",true],
+  ["hint","Ideas for the puzzle","For example a scrambled QR code or a riddle. Bare makes the real one.",true],
+  ["gift","Gift idea (optional)","What you plan to give her, so we can avoid duplicates.",true],
+  ["notes","Anything else","Can you drive? What car, and how many people fit? Timing, props.",true],
 ];
 const FIELDS_PARTY = [
-  ["relationship","How you know Frankie","One line (or a line per person if you are a group).",false],
-  ["clue","What you'll take on","What will your group do? Be specific so we can see what is covered.",true],
-  ["token_word","What you need","Supplies, budget, help, a time to meet, access to the house. Anything that will make it work.",true],
-  ["hint","Theme ideas","Ideas to bring the Court of Lynda to the house: leafy, mossy, plum purple and woodland green. Skip roses and flowers.",true],
-  ["memory","A memory or inside joke (optional)","Anything that could be a fun Easter egg at the party.",true],
-  ["gift","What you're planning to give Frankie (optional)","Totally optional. It helps us avoid duplicates and share ideas. Give whatever you like.",true],
-  ["message","A message for Frankie (optional)","A short note or memory. We may read it at the party or put it in a card.",true],
-  ["notes","Anything else","Timing, availability, worries, ideas for the others.",true],
+  ["relationship","How do you know Frankie?","One short line.",false],
+  ["clue","What you'll take on","What your group will do. Be specific.",true],
+  ["token_word","What you need","Supplies, budget, help, a time to meet, house access.",true],
+  ["hint","Theme ideas","Leafy, mossy, plum and woodland green. No roses or flowers.",true],
+  ["memory","A memory (optional)","Could become a fun detail at the party.",true],
+  ["gift","Gift idea (optional)","What you plan to give her, so we can avoid duplicates.",true],
+  ["notes","Anything else","Timing, availability, questions.",true],
 ];
 const fieldsFor = role => role==="herald" ? FIELDS_CAFE : (PERSONAS[role]&&PERSONAS[role].house) ? FIELDS_PARTY : FIELDS;
-const LABELS_CAFE = {relationship:"Knows Frankie as",memory:"Memory / inside joke",clue:"Cover story",token_word:"How they hand over the QR puzzle",hint:"QR puzzle ideas",gift:"Planning to give",message:"Message for Frankie",notes:"Notes"};
-const LABELS_PARTY = {relationship:"Knows Frankie as",clue:"What they'll take on",token_word:"What they need",hint:"Theme ideas",memory:"Memory / inside joke",gift:"Planning to give",message:"Message for Frankie",notes:"Notes"};
-const LABELS_STOP = {relationship:"Knows Frankie as",memory:"Memory / inside joke",stop_name:"Mesa spot",stop_address:"Address",clue:"Clue",token_word:"How she earns the token",hint:"Hint",gift:"Planning to give",message:"Message for Frankie",notes:"Notes"};
+const LABELS_CAFE = {relationship:"Knows Frankie as",memory:"Memory",clue:"Cover story",token_word:"How they hand over the QR puzzle",hint:"QR puzzle ideas",gift:"Planning to give",notes:"Notes"};
+const LABELS_PARTY = {relationship:"Knows Frankie as",clue:"What they'll take on",token_word:"What they need",hint:"Theme ideas",memory:"Memory",gift:"Planning to give",notes:"Notes"};
+const LABELS_STOP = {relationship:"Knows Frankie as",memory:"Memory",stop_name:"Mesa spot",stop_address:"Address",clue:"Clue",token_word:"How she earns the token",hint:"Hint",gift:"Planning to give",notes:"Notes"};
 
 /* ---- backend: Supabase RPC, or a local demo ---- */
 const demo = !CONFIG.url;
@@ -301,6 +301,22 @@ const TIPS = [
 function applyTips(){
   TIPS.forEach(([sel,txt])=>document.querySelectorAll(sel).forEach(el=>{ if(!el.hasAttribute("title")) el.setAttribute("title",txt); }));
 }
+const TIPNAME = {"[data-j]":"Join","[data-lv]":"Leave","#ganame":"Add a partner or guest","#ga button":"Add","[data-gr]":"remove (guest)","#gsel":"Which group","#rs":"Character","#rb":"Choose","#f button[type=submit]":"Save","#f input":"Card fields","#f textarea":"Card fields","#seed":"Start editing","#addc":"Add card","#rst":"Restore default text","[data-e]":"Edit","[data-mv]":"Up / Down","#ef #et":"Title","#ef #eb":"Text","#ef button[type=submit]":"Save","#edel":"Delete card","#ecancel":"Cancel","[data-ns]":"Save notes","#ex":"Download story.json","#cp":"Copy JSON","[data-m]":"Group buttons","[data-rp]":"Reset PIN","[data-rm]":"Remove","[data-g]":"Character list","[data-c]":"Choose","[data-d]":"Delete","[data-p]":"Checkboxes","#cg button":"Create","#jc":"Join code","#an":"Your name","#ap":"PIN","#adm":"I'm Bare","#lo":"Log out"};
+function helpItems(){
+  const seen=new Set(), out=[];
+  TIPS.forEach(([sel,txt])=>{ const el=document.querySelector(sel); if(!el||seen.has(txt)) return; seen.add(txt);
+    out.push([TIPNAME[sel]||el.textContent.trim().slice(0,40)||sel, txt]); });
+  return out;
+}
+function toggleHelp(){
+  let box=document.getElementById("helpbox");
+  if(box){ box.remove(); return; }
+  box=document.createElement("div"); box.id="helpbox";
+  box.innerHTML=`<div class="hb"><div class="row"><b class="grow">How to use this page</b><button class="alt" id="hclose">Close</button></div><p class="help">Tips for what is on this screen. Tap the ? any time.</p>${helpItems().map(([n,t])=>`<div class="f"><b>${esc(n)}</b><span>${esc(t)}</span></div>`).join("")}</div>`;
+  document.body.appendChild(box); document.getElementById("hclose").onclick=()=>box.remove();
+  box.onclick=ev=>{ if(ev.target===box) box.remove(); };
+}
+const hq=document.createElement("button"); hq.id="helpq"; hq.type="button"; hq.textContent="?"; hq.setAttribute("aria-label","Help: how to use this page"); hq.title="Help: tap for tips about this screen"; hq.onclick=toggleHelp; document.body.appendChild(hq);
 new MutationObserver(applyTips).observe(document.body,{childList:true,subtree:true});
 
 function render(){
@@ -357,7 +373,7 @@ function defaultCards(){
 "Frankie loves practical gifts for her projects. She is hoping for **items she can use** for:\n\n- **DIY house projects**\n- **Projects in her office** (her bugs, plants and terrariums)\n- **A circular saw and other power tools** for more projects\n\n"+
 "If you know her style, **please get her actual items**. Tools, supplies, terrarium and plant gear, bug-keeping equipment, and craft or DIY materials are all great. Give whatever you like.\n\n"+
 "If you are not sure what to pick, you can **contribute to a cash project fund** instead. Bare is putting that fund together so Frankie can spend it on the right tools and supplies herself. Just tell Bare. There is no pressure, and no amount is expected.\n\n"+
-"Each group card has an optional spot to share what you plan to give, so we can avoid duplicates, and an optional message for Frankie."},
+"Each group card has an optional spot to share what you plan to give, so we can avoid duplicates."},
     {title:"How to take part", body: numbered([
 "Go to the **Groups** tab. Create a group (even a group of one) or join a friend's. You can join more than one.",
 "Choose a character for your group: on the road (**Herald**, **Hedge Witches**, **Archivists**, **Gatekeepers**) or at the party house (**Court Builders**, **Feast Keepers**, **Portal Crew**). More than one group can choose the same character.",
@@ -531,7 +547,6 @@ const PROPS = [
   ["The gift", [
     ["Presentation vessel", "A terrarium jar, toolbox or wooden crate."],
     ["Cash project fund (envelope or card)", "From Bare, plus any friends who contribute."],
-    ["Card with the friends' messages", "From the message field on each card."],
     ["Items friends are giving", "Check the board for the 'planning to give' notes."],
   ]],
 ];
