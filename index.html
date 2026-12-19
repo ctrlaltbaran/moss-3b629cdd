@@ -49,16 +49,28 @@ const STORY = {
     "The guide hands Frankie a puzzle with a QR code. She scans it on her iPhone and meets Ghost-Bare, and the guide drives her around to the clue stops and then to the party.",
     "She visits three clue stops around Mesa (one per group of friends). At each stop a friend meets her, and once she solves their clue they hand her a TOKEN (Bare provides the tokens). She tells Ghost-Bare each token.",
     "With all three tokens, the portal opens and Ghost-Bare gives her the final clue to her parents' house, with the goal of arriving by 12:00 noon.",
+    "At the house, Frankie uses the tokens to open the Gate. This is the big scene: everyone comes out of hiding and she steps through into the Court of Lynda, which is the surprise party. The house is dressed in the theme, and the food is a potluck.",
   ],
+  plot: [
+    "Over coffee, Bare vanishes. A friend sits down in their place, with a mysterious puzzle and a QR code.",
+    "Scanning it wakes Ghost-Bare: a glitchy, pixelated ghost of Bare, messaging Frankie from the Court of Lynda, a hidden leafy realm where the party is waiting.",
+    "The Gate between the realms is sealed. To open it, Ghost-Bare needs three tokens (a Leaf, a Moonstone and a third, likely a Key), held by three keepers somewhere in Mesa.",
+    "Each keeper (the Hedge Witches, the Archivists and the Gatekeepers) gives her a clue built on a real memory or in-joke. Solving it earns a token, and she scans it into Ghost-Bare. The app shifts from plum purple to moss green as the signal clears.",
+    "The last clue leads to her parents' house. She opens the Gate with the tokens, everyone comes out of hiding, and she walks through into the Court of Lynda, a potluck party in her honor.",
+  ],
+  vibe: "Cozy, mysterious and funny, with a sweet finish. Ghost-Bare is deadpan and dramatically loving, with a glitchy signal and running jokes (everything is Lynda, the signal is terrible, there is always a dial you missed). Think plum purple and woodland moss, big leafy plants, candlelight, and zero roses.",
   tone: "Silly with a sweet finish. Gentle puzzles, hard to fail. Never embarrass her and never put her in an awkward spot with strangers.",
   memories: ["A trip, an adventure or a day you spent together", "Something that always makes the two of you laugh", "A show, game, song, snack or hobby you share", "A moment she was there for you (or you for her)", "A nickname, catchphrase or running joke only you two get"],
 };
 
 const PERSONAS = {
   herald:{name:"The Heralds", one:"Herald", blurb:"The guides and drivers. They meet us at the cafe, take Bare's place, give Frankie the QR puzzle, and drive her between realms (the clue stops, then the party).", tip:"Think: a travelling storyteller, a royal courier, a knight who happens to own a car.", spots:"The cafe and the car"},
-  witch:{name:"The Hedge Witches", one:"Hedge Witch", blurb:"Leafy plants, herbs, tea, charms and cozy magic. A clue stop with a witchy cottagecore feel.", tip:"Clue ideas: a missing ingredient, a potion recipe, a charm to find. Something handmade, leafy or green works well.", spots:"A plant nursery, tea shop, farmers market, craft store or greenhouse"},
+  witch:{name:"The Hedge Witches", one:"Hedge Witch", blurb:"Leafy plants, herbs, potions, charms and cozy magic. A clue stop with a witchy cottagecore feel.", tip:"Clue ideas: a missing ingredient, a potion recipe, a charm to find. Something handmade, leafy or green works well.", spots:"A plant nursery, farmers market, craft store, greenhouse or plant shop"},
   archivist:{name:"The Archivists", one:"Archivist", blurb:"Keepers of stories and memories. A clue stop built from a real memory with Frankie.", tip:"Clue ideas: a riddle from a memory only you two share, a quote, a 'page' from a story about the two of you.", spots:"A bookstore, library, art spot, mural or museum"},
   gatekeeper:{name:"The Gatekeepers", one:"Gatekeeper", blurb:"They guard the gate and test her. A clue stop with a lock, a password or a riddle at a gate.", tip:"Clue ideas: a lock or dial puzzle (a nod to the California gate), a riddle at a gate, a secret password.", spots:"A gate, park entrance, trailhead, sculpture or archway"},
+  builder:{name:"The Court Builders", one:"Court Builder", house:true, blurb:"Set up and decorate the house so it feels like the Court of Lynda: big leafy plants, moss, mushrooms, candles, fairy lights, plum and moss colors.", tip:"Ideas: a leafy entryway, moss and plant corners, plum and green lighting, a 'portal' doorway, a welcome sign, a photo spot. Borrow plants if you can.", spots:"Anywhere: you help at the party house"},
+  feast:{name:"The Feast Keepers", one:"Feast Keeper", house:true, blurb:"Run the potluck. Coordinate who brings what, plan a themed menu of finger foods and brunchy drinks, and keep the table organized and labeled.", tip:"Plan: finger foods like macarons, cookies, tarts and pastries, plus brunchy drinks like mojitos and mimosas with non-alcoholic versions too. Ideas for theme: green and plum colors, 'potion' labels on the drinks, mushroom or leaf-shaped treats. Skip honey cakes and tea (Frankie is not a fan). Collect dietary needs.", spots:"Anywhere: you help at the party house"},
+  portal:{name:"The Portal Crew", one:"Portal Crew", house:true, blurb:"Coordinate the big scene: when Frankie opens the Gate with the tokens, everyone comes out of hiding and she steps through into the Court of Lynda.", tip:"Ideas: hiding spots, cues for when to appear, a doorway or curtain for the portal, lighting and music changes, a countdown, who is the first face she sees, photos or video of the moment.", spots:"Anywhere: you help at the party house"},
 };
 const ROLES = Object.fromEntries(Object.entries(PERSONAS).map(([k,v])=>[k,v.name]));
 const FIELDS = [
@@ -83,8 +95,19 @@ const FIELDS_CAFE = [
   ["message","A message for Frankie (optional)","A short note or memory. We may read it at the party or put it in a card.",true],
   ["notes","Anything else","Can you drive? What car, and how many people fit? Timing worries, props, availability, ideas for the route.",true],
 ];
-const fieldsFor = role => role==="herald" ? FIELDS_CAFE : FIELDS;
+const FIELDS_PARTY = [
+  ["relationship","How you know Frankie","One line (or a line per person if you are a group).",false],
+  ["clue","What you'll take on","What will your group do? Be specific so we can see what is covered.",true],
+  ["token_word","What you need","Supplies, budget, help, a time to meet, access to the house. Anything that will make it work.",true],
+  ["hint","Theme ideas","Ideas to bring the Court of Lynda to the house: leafy, mossy, plum purple and woodland green. Skip roses and flowers.",true],
+  ["memory","A memory or inside joke (optional)","Anything that could be a fun Easter egg at the party.",true],
+  ["gift","What you're planning to give Frankie (optional)","Totally optional. It helps us avoid duplicates and share ideas. Give whatever you like.",true],
+  ["message","A message for Frankie (optional)","A short note or memory. We may read it at the party or put it in a card.",true],
+  ["notes","Anything else","Timing, availability, worries, ideas for the others.",true],
+];
+const fieldsFor = role => role==="herald" ? FIELDS_CAFE : (PERSONAS[role]&&PERSONAS[role].house) ? FIELDS_PARTY : FIELDS;
 const LABELS_CAFE = {relationship:"Knows Frankie as",memory:"Memory / inside joke",clue:"Cover story",token_word:"How they hand over the QR puzzle",hint:"QR puzzle ideas",gift:"Planning to give",message:"Message for Frankie",notes:"Notes"};
+const LABELS_PARTY = {relationship:"Knows Frankie as",clue:"What they'll take on",token_word:"What they need",hint:"Theme ideas",memory:"Memory / inside joke",gift:"Planning to give",message:"Message for Frankie",notes:"Notes"};
 const LABELS_STOP = {relationship:"Knows Frankie as",memory:"Memory / inside joke",stop_name:"Mesa spot",stop_address:"Address",clue:"Clue",token_word:"How she earns the token",hint:"Hint",gift:"Planning to give",message:"Message for Frankie",notes:"Notes"};
 
 /* ---- backend: Supabase RPC, or a local demo ---- */
@@ -103,11 +126,11 @@ async function rpc(fn, args){
 function demoRpc(fn, a){
   const db = JSON.parse(localStorage.getItem("demo2")||"null") || {users:[],groups:[],comments:[],sessions:{},nu:1,ng:1,nc:1};
   const save=()=>localStorage.setItem("demo2",JSON.stringify(db));
-  const clean=()=>{ db.groups=db.groups.filter(g=>db.users.some(u=>u.group_id===g.id)); };
+  const clean=()=>{ db.groups=db.groups.filter(g=>db.users.some(u=>u.group_ids.includes(g.id))); };
   const me=()=>{ const id=db.sessions[a.k]; const u=db.users.find(x=>x.id===id); if(!u) throw new Error("bad session"); return u; };
   const adminOnly=()=>{ const u=me(); if(!u.is_admin) throw new Error("admin only"); return u; };
   const session=u=>{ const t=Math.random().toString(36).slice(2)+Date.now().toString(36); db.sessions[t]=u.id; save(); return {session:t}; };
-  const mayEdit=(u,gid)=>{ if(!u.is_admin && u.group_id!==gid) throw new Error("not your group"); };
+  const mayEdit=(u,gid)=>{ if(!u.is_admin && !u.group_ids.includes(gid)) throw new Error("not your group"); };
   switch(fn){
     case "qx_register":{
       if((a.code||"").trim().toLowerCase()!=="lynda") throw new Error("wrong join code");
@@ -115,7 +138,7 @@ function demoRpc(fn, a){
       if(!/^[0-9]{4,8}$/.test(a.pin||"")) throw new Error("PIN must be 4 to 8 digits");
       if(db.users.some(u=>u.name.toLowerCase()===n.toLowerCase())) throw new Error("that name is taken. Log in instead");
       let adm=false; if(a.admin_code){ if(a.admin_code==="bossfrog") adm=true; else throw new Error("wrong admin code"); }
-      const u={id:db.nu++,name:n,pin:a.pin,is_admin:adm,group_id:null,fails:0,locked:0}; db.users.push(u); return session(u); }
+      const u={id:db.nu++,name:n,pin:a.pin,is_admin:adm,group_ids:[],fails:0,locked:0}; db.users.push(u); return session(u); }
     case "qx_login":{
       const u=db.users.find(x=>x.name.toLowerCase()===(a.nm||"").trim().toLowerCase());
       if(!u) return {error:"wrong name or PIN"};
@@ -123,11 +146,11 @@ function demoRpc(fn, a){
       if(u.pin!==a.pin){ u.fails++; if(u.fails>=5){u.fails=0;u.locked=Date.now()+600000;} save(); return {error:"wrong name or PIN"}; }
       u.fails=0; return session(u); }
     case "qx_logout": delete db.sessions[a.k]; save(); return null;
-    case "qx_state":{ const u=me(); return {me:{id:u.id,name:u.name,is_admin:u.is_admin,group_id:u.group_id},
-      users:db.users.map(x=>({id:x.id,name:x.name,group_id:x.group_id})).sort((p,q)=>p.name.localeCompare(q.name)), groups:db.groups, comments:db.comments}; }
-    case "qx_group_create":{ const u=me(); const g={id:db.ng++,name:((a.gname||"").trim().slice(0,60))||"New group",role:null,chosen:false}; db.groups.push(g); u.group_id=g.id; clean(); save(); return g.id; }
-    case "qx_group_join":{ const u=me(); if(!db.groups.some(g=>g.id===a.gid)) throw new Error("no such group"); u.group_id=a.gid; clean(); save(); return null; }
-    case "qx_group_leave":{ const u=me(); u.group_id=null; clean(); save(); return null; }
+    case "qx_state":{ const u=me(); return {me:{id:u.id,name:u.name,is_admin:u.is_admin},
+      users:db.users.map(x=>({id:x.id,name:x.name,group_ids:x.group_ids})).sort((p,q)=>p.name.localeCompare(q.name)), groups:db.groups, comments:db.comments}; }
+    case "qx_group_create":{ const u=me(); const g={id:db.ng++,name:((a.gname||"").trim().slice(0,60))||"New group",role:null,chosen:false}; db.groups.push(g); u.group_ids.push(g.id); save(); return g.id; }
+    case "qx_group_join":{ const u=me(); if(!db.groups.some(g=>g.id===a.gid)) throw new Error("no such group"); if(!u.group_ids.includes(a.gid)) u.group_ids.push(a.gid); save(); return null; }
+    case "qx_group_leave":{ const u=me(); u.group_ids=u.group_ids.filter(x=>x!==a.gid); clean(); save(); return null; }
     case "qx_claim_role":{ const u=me(); mayEdit(u,a.gid); const r=a.r||null; if(r && !ROLES[r]) throw new Error("bad character");
       db.groups.find(g=>g.id===a.gid).role=r; save(); return null; }
     case "qx_admin_choose":{ adminOnly(); const g=db.groups.find(x=>x.id===a.gid); if(g) g.chosen=!!a.v; save(); return null; }
@@ -136,12 +159,12 @@ function demoRpc(fn, a){
       ["relationship","memory","stop_name","stop_address","clue","token_word","hint","notes","gift","message"].forEach(k=>g[k]=p[k]??g[k]);
       save(); return null; }
     case "qx_comment_add":{ const u=me(); if(!(a.b||"").trim()) return null; db.comments.push({id:db.nc++,author:u.name,body:a.b.slice(0,1000),created_at:new Date().toISOString()}); save(); return null; }
-    case "qx_admin_move":{ adminOnly(); const u=db.users.find(x=>x.id===a.uid2); if(u) u.group_id=a.gid; clean(); save(); return null; }
+    case "qx_admin_set_member":{ adminOnly(); const u=db.users.find(x=>x.id===a.uid2); if(!db.groups.some(g=>g.id===a.gid)) throw new Error("no such group"); if(u){ u.group_ids=u.group_ids.filter(x=>x!==a.gid); if(a.v) u.group_ids.push(a.gid); } clean(); save(); return null; }
     case "qx_admin_delete_user":{ const u=adminOnly(); if(a.uid2===u.id) throw new Error("you cannot remove yourself"); db.users=db.users.filter(x=>x.id!==a.uid2); Object.keys(db.sessions).forEach(t=>{ if(db.sessions[t]===a.uid2) delete db.sessions[t]; }); clean(); save(); return null; }
     case "qx_admin_reset_pin":{ adminOnly(); if(!/^[0-9]{4,8}$/.test(a.newpin||"")) throw new Error("PIN must be 4 to 8 digits"); const x=db.users.find(v=>v.id===a.uid2); if(x){ x.pin=a.newpin; x.fails=0; x.locked=0; Object.keys(db.sessions).forEach(t=>{ if(db.sessions[t]===x.id) delete db.sessions[t]; }); } save(); return null; }
-    case "qx_admin_delete_group":{ adminOnly(); db.users.forEach(u=>{ if(u.group_id===a.gid) u.group_id=null; }); db.groups=db.groups.filter(g=>g.id!==a.gid); save(); return null; }
-    case "qx_export":{ adminOnly(); return {groups:db.groups.map(g=>({...g,members:db.users.filter(u=>u.group_id===g.id).map(u=>u.name)})),
-      unassigned:db.users.filter(u=>!u.group_id).map(u=>u.name), comments:db.comments}; }
+    case "qx_admin_delete_group":{ adminOnly(); db.users.forEach(u=>{ u.group_ids=u.group_ids.filter(x=>x!==a.gid); }); db.groups=db.groups.filter(g=>g.id!==a.gid); save(); return null; }
+    case "qx_export":{ adminOnly(); return {groups:db.groups.map(g=>({...g,members:db.users.filter(u=>u.group_ids.includes(g.id)).map(u=>u.name)})),
+      unassigned:db.users.filter(u=>!u.group_ids.length).map(u=>u.name), comments:db.comments}; }
   }
   throw new Error("unknown function "+fn);
 }
@@ -195,33 +218,46 @@ function renderAuth(){
     }catch(e){ st.className="err"; st.textContent=e.message; } };
 }
 const groupById = id => S.groups.find(g=>g.id===id);
-const membersOf = id => S.users.filter(u=>u.group_id===id).map(u=>u.name);
-const myGroup = () => S.me.group_id ? groupById(S.me.group_id) : null;
+const membersOf = id => S.users.filter(u=>u.group_ids.includes(id)).map(u=>u.name);
+const me_ = () => S.users.find(u=>u.id===S.me.id) || {group_ids:[]};
+const myGroups = () => S.groups.filter(g=>me_().group_ids.includes(g.id));
+const isMine = g => me_().group_ids.includes(g.id);
+let curGid = null;
+const myGroup = () => { const mg=myGroups(); return mg.find(g=>g.id===curGid) || mg[0] || null; };
 
 function render(){
   const adm = S.me.is_admin;
-  const tabs = [["story","The story"],["groups","Groups"],["mine","My group's card"],["board","Everyone's ideas"],...(adm?[["admin","Admin"]]:[])];
+  const tabs = [["story","The story"],["groups","Groups"],["mine","My group's card"],["board","Everyone's ideas"],...(adm?[["props","Props list"],["admin","Admin"]]:[])];
   $("#app").innerHTML = `<div class="top">${header()}<div class="mem">Hi, <b>${esc(S.me.name)}</b>${adm?' <span class="pill">admin</span>':''} <button class="lnk" id="lo">Log out</button></div></div>
     <div class="warn">Secret! Frankie must not see this page. Close it if she's nearby.</div>
     <div class="tabs">${tabs.map(([id,l])=>`<button data-t="${id}" class="${tab===id?'on':''}">${l}</button>`).join("")}</div>
     <div id="view"></div>`;
   $("#lo").onclick=()=>logout();
   document.querySelectorAll(".tabs button").forEach(b=>b.onclick=async()=>{ tab=b.dataset.t; try{ await load(); }catch(e){} render(); });
-  ({story:vStory,groups:vGroups,mine:vMine,board:vBoard,admin:vAdmin})[tab]();
+  ({story:vStory,groups:vGroups,mine:vMine,board:vBoard,props:vProps,admin:vAdmin})[tab]();
 }
 
 function vStory(){
-  $("#view").innerHTML = `<div class="card">${BLOB}<h2>The setup</h2><p>${esc(STORY.hook)}</p><p>${esc(STORY.blob)}</p></div>
+  $("#view").innerHTML = `<div class="card">${BLOB}<h2>The setup</h2><p>${esc(STORY.hook)}</p><p>${esc(STORY.blob)}</p>
+    <h2 style="margin-top:14px">The story in five beats</h2><ol>${STORY.plot.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>
+    <h2 style="margin-top:14px">The vibe</h2><p>${esc(STORY.vibe)}</p></div>
+  <div class="card"><h2>Two ways to help</h2>
+    <p><b>You don't have to be part of the clues on the road.</b> There are two kinds of jobs:</p>
+    <ul><li><b>On the road with Frankie:</b> the Herald (guide and driver) and the three clue stops (Hedge Witches, Archivists, Gatekeepers).</li>
+    <li><b>At the party house:</b> the <b>Court Builders</b> (set up and decorate), the <b>Feast Keepers</b> (run the potluck of finger foods and brunchy drinks), and the <b>Portal Crew</b> (coordinate the big scene when she opens the Gate and everyone comes out of hiding).</li></ul>
+    <p>Pick whatever fits you. Many hands help, and the party needs just as much love as the quest.</p>
+    <p><b>It's okay to be in more than one group.</b> For example, you could be on the road for clue stop 2, and once that's done, head over to the house, bring a dish for the potluck, and help plan the last scene.</p></div>
   <div class="card"><h2>The theme: the Court of Lynda</h2>
-    <p>In the Court of Lynda, everything you love is named Lynda. It is a cozy, mysterious fantasy realm of big leafy plants (think monsteras and ferns), moss, candles, tea and crochet. The quest is the mortal-world trial that opens the Gate between the realms, and the party is the Court's gathering.</p>
+    <p>In the Court of Lynda, everything you love is named Lynda. It is a cozy, mysterious fantasy realm of big leafy plants (think monsteras and ferns), moss, candles, mushrooms and crochet. The quest is the mortal-world trial that opens the Gate between the realms, and the party is the Court's gathering.</p>
     <p>Frankie has two moods, and the Court has both: <b>witchy and mysterious</b> (a plum purple palette) and <b>woodland fairy</b> (a dark, earthy moss green palette). Lean into either one, or mix them.</p>
     <p><b>Skip the roses, flowers and typical fantasy symbols</b> (no hearts, crowns or glitter), because Frankie is not into those. Leaves, plants, moss, mushrooms, crystals and candlelight are all great.</p>
-    <p>The party will follow the theme too: storybook or woodland dress, candles and greenery, honey cakes and tea. So give your character a name and a little flavor. Keep it sweet and mysterious, never creepy.</p></div>
+    <p>The party will follow the theme too: storybook or woodland dress, candles and greenery, finger foods (macarons, cookies, tarts and pastries) and brunchy drinks like mojitos and mimosas, with non-alcoholic versions too. So give your character a name and a little flavor. Keep it sweet and mysterious, never creepy.</p></div>
   <div class="card"><h2>The characters</h2>${Object.values(PERSONAS).map(x=>`<div class="f"><b>${esc(x.name)}</b><span>${esc(x.blurb)}</span></div>`).join("")}
     <p class="help">You can be a group of friends playing one character, like "the Hedge Witches." Several groups can pick the same character, and Bare will choose the final lineup.</p></div>
   <div class="card"><h2>What we need</h2><ol>
     <li><b>A Herald (guide and driver).</b> Someone who meets us at the cafe. Text Bare when you're close. Bare will slip outside to hand you the puzzle with the QR code that starts the game. You then come in, 'run into' Frankie, take Bare's place, give her the puzzle, and drive her around to the clue stops and on to the party.</li>
     <li><b>Three clue stops.</b> Each is run by a group playing a character (Hedge Witches, Archivists or Gatekeepers). Pick a spot in Mesa, write a clue that leads her there, and meet her at the spot.</li>
+    <li><b>Party helpers.</b> A team to <b>decorate the house in the theme</b>, a team to <b>run the potluck</b>, and a <b>Portal Crew</b> to plan the scene when she opens the Gate, everyone comes out of hiding, and she walks through into the party.</li>
     <li><b>Three tokens.</b> <b>Bare will provide the tokens</b> (as QR cards). You don't make them up. Once she solves your clue, you hand her your token, and she scans it into Ghost-Bare to open the Gate.</li>
   </ol></div>
   <div class="card"><h2>Gifts</h2>
@@ -231,8 +267,8 @@ function vStory(){
     <p>If you are not sure what to pick, you can <b>contribute to a cash project fund</b> instead. Bare is putting that fund together so Frankie can spend it on the right tools and supplies herself. Just tell Bare. There is no pressure, and no amount is expected.</p>
     <p>Each group card has an optional spot to share what you plan to give, so we can avoid duplicates, and an optional message for Frankie.</p></div>
   <div class="card"><h2>How to take part</h2><ol>
-    <li>Go to the <b>Groups</b> tab. Create a group (even a group of one) or join a friend's.</li>
-    <li>Choose a character for your group: a <b>Herald</b>, <b>Hedge Witches</b>, <b>Archivists</b> or <b>Gatekeepers</b>. More than one group can choose the same character.</li>
+    <li>Go to the <b>Groups</b> tab. Create a group (even a group of one) or join a friend's. You can join more than one.</li>
+    <li>Choose a character for your group: on the road (<b>Herald</b>, <b>Hedge Witches</b>, <b>Archivists</b>, <b>Gatekeepers</b>) or at the party house (<b>Court Builders</b>, <b>Feast Keepers</b>, <b>Portal Crew</b>). More than one group can choose the same character.</li>
     <li>Fill in <b>My group's card</b>. Everyone in your group edits the same card, so coordinate. You can change it any time.</li>
     <li>Read everyone else's ideas under <b>Everyone's ideas</b> and leave comments.</li>
   </ol></div>
@@ -246,35 +282,37 @@ function characterList(){
     return `<div class="f"><b>${esc(pe.name)}</b>${gs.length?gs.map(g=>`<span>${esc(g.name)} <span class="mem">(${esc(membersOf(g.id).join(", "))})</span>${g.chosen?' <span class="pill">chosen</span>':''}</span>`).join("<br>"):'<span class="empty">nobody yet</span>'}</div>`; }).join("");
 }
 function vGroups(){
-  const mg = myGroup();
-  const others = S.groups.filter(g=>!mg||g.id!==mg.id);
-  const solo = S.users.filter(u=>!u.group_id);
+  const mine = myGroups();
+  const others = S.groups.filter(g=>!isMine(g));
+  const solo = S.users.filter(u=>!u.group_ids.length);
   $("#view").innerHTML = `
   <div class="card"><h2>Characters in the Court</h2>${characterList()}<p class="help">Several groups can play the same character. Bare picks the final lineup. Choose your character in "My group's card".</p></div>
-  <div class="card"><h2>Your group</h2>${mg?`<p><b>${esc(mg.name)}</b> ${mg.role?`<span class="pill">${esc(PERSONAS[mg.role].one)}</span>`:'<span class="pill">no character yet</span>'}<br><span class="mem">Members: ${esc(membersOf(mg.id).join(", "))}</span></p>
-    <button class="alt" id="lv">Leave this group</button> <span id="s1"></span>`:'<p class="empty">You are not in a group yet. Create one or join one below.</p>'}</div>
-  <div class="card"><h2>Other groups</h2>${others.length?others.map(g=>`<div class="row"><span class="grow"><b>${esc(g.name)}</b> ${g.role?`<span class="pill">${esc(PERSONAS[g.role].one)}</span>`:''}<br><span class="mem">${esc(membersOf(g.id).join(", "))}</span></span><button class="alt" data-j="${g.id}">Join</button></div>`).join(""):'<p class="empty">No other groups yet.</p>'}<span id="s2"></span></div>
-  <div class="card"><h2>${mg?'Start a new group':'Create a group'}</h2><p class="help">${mg?'This moves you out of your current group. ':''}Give it a name, like "Team Sam and Jo" or "The Midnight Witches".</p>
+  <div class="card"><h2>Your groups</h2><p class="help">You can be in more than one group. For example, you could be on the road for a clue stop, then head to the house to bring a dish for the potluck and help plan the last scene.</p>${mine.length?mine.map(mg=>`<div class="row"><span class="grow"><b>${esc(mg.name)}</b> ${mg.role?`<span class="pill">${esc(PERSONAS[mg.role].one)}</span>`:'<span class="pill">no character yet</span>'}<br><span class="mem">Members: ${esc(membersOf(mg.id).join(", "))}</span></span><button class="alt" data-lv="${mg.id}">Leave</button></div>`).join(""):'<p class="empty">You are not in a group yet. Create one or join one below.</p>'}<span id="s1"></span></div>
+  <div class="card"><h2>Other groups</h2>${others.length?others.map(g=>`<div class="row"><span class="grow"><b>${esc(g.name)}</b> ${g.role?`<span class="pill">${esc(PERSONAS[g.role].one)}</span>`:''}<br><span class="mem">${esc(membersOf(g.id).join(", "))}</span></span><button class="alt" data-j="${g.id}">Join</button></div>`).join(""):'<p class="empty">No other groups to join yet.</p>'}<span id="s2"></span></div>
+  <div class="card"><h2>Create a group</h2><p class="help">Give it a name, like "Team Sam and Jo" or "The Midnight Witches". You stay in any groups you are already in.</p>
     <form id="cg" class="row"><input class="grow" id="gn" placeholder="Group name"><button class="go" style="margin:0" type="submit">Create</button></form><span id="s3"></span></div>
   <div class="card"><h2>Not in a group yet</h2><p>${solo.length?esc(solo.map(u=>u.name).join(", ")):'<span class="empty">everyone has a group</span>'}</p></div>`;
-  if($("#lv")) $("#lv").onclick=async()=>{ await act("qx_group_leave",{}, "#s1"); render(); };
+  document.querySelectorAll("[data-lv]").forEach(b=>b.onclick=async()=>{ await act("qx_group_leave",{gid:+b.dataset.lv}, "#s1"); render(); });
   document.querySelectorAll("[data-j]").forEach(b=>b.onclick=async()=>{ await act("qx_group_join",{gid:+b.dataset.j}); render(); });
-  $("#cg").onsubmit=async ev=>{ ev.preventDefault(); await act("qx_group_create",{gname:$("#gn").value}, "#s3"); render(); };
+  $("#cg").onsubmit=async ev=>{ ev.preventDefault(); const id=await act("qx_group_create",{gname:$("#gn").value}, "#s3"); if(id) curGid=id; render(); };
 }
 
 function vMine(){
   const g = myGroup();
   if(!g){ $("#view").innerHTML=`<div class="card"><h2>My group's card</h2><p>You need to be in a group first. Go to the <b>Groups</b> tab to create or join one.</p></div>`; return; }
   const pe = g.role ? PERSONAS[g.role] : null;
+  const mineAll = myGroups();
   $("#view").innerHTML = `
+  ${mineAll.length>1?`<div class="card"><h2>Which group?</h2><p class="help">You are in ${mineAll.length} groups. Pick the one to edit.</p><select id="gsel">${mineAll.map(x=>`<option value="${x.id}" ${x.id===g.id?'selected':''}>${esc(x.name)}${x.role?' ('+esc(PERSONAS[x.role].one)+')':''}</option>`).join("")}</select></div>`:''}
   <div class="card"><h2>Your group's character</h2><p class="help">Members: ${esc(membersOf(g.id).join(", "))}. Pick who you want to be in the Court. Other groups can pick the same one, and Bare chooses the final lineup.</p>
-    <div class="row"><select class="grow" id="rs"><option value="">(no character yet)</option>${Object.entries(PERSONAS).map(([r,x])=>`<option value="${r}" ${g.role===r?'selected':''}>${esc(x.name)}</option>`).join("")}</select>
+    <div class="row"><select class="grow" id="rs"><option value="">(no character yet)</option><optgroup label="On the road with Frankie">${Object.entries(PERSONAS).filter(([r,x])=>!x.house).map(([r,x])=>`<option value="${r}" ${g.role===r?'selected':''}>${esc(x.name)}</option>`).join("")}</optgroup><optgroup label="At the party house">${Object.entries(PERSONAS).filter(([r,x])=>x.house).map(([r,x])=>`<option value="${r}" ${g.role===r?'selected':''}>${esc(x.name)}</option>`).join("")}</optgroup></select>
     <button class="alt" id="rb">Choose</button><span id="s1"></span></div></div>
   ${pe?`<div class="card"><h2>${esc(pe.name)}</h2><p>${esc(pe.blurb)}</p><p class="help">${esc(pe.tip)}</p><p class="help"><b>Spot ideas:</b> ${esc(pe.spots)}</p></div>
   <div class="card"><h2>${esc(g.name)}</h2><form id="f">
     <label for="name">Group name</label><input id="name" value="${esc(g.name)}">
     ${fieldsFor(g.role).map(([k,l,h,big])=>`<label for="${k}">${l}</label><p class="help">${h}</p>${big?`<textarea id="${k}">${esc(g[k])}</textarea>`:`<input id="${k}" value="${esc(g[k])}">`}`).join("")}
     <button class="go" type="submit">Save</button><span id="st"></span></form></div>`:`<div class="card"><p class="empty">Choose a character above to see your group's form.</p></div>`}`;
+  if($("#gsel")) $("#gsel").onchange=()=>{ curGid=+$("#gsel").value; render(); };
   $("#rb").onclick=async()=>{ await act("qx_claim_role",{gid:g.id,r:$("#rs").value||null},"#s1"); render(); };
   if($("#f")) $("#f").onsubmit=async ev=>{ ev.preventDefault();
     const p={name:$("#name").value}; fieldsFor(g.role).forEach(([k])=>p[k]=$("#"+k).value);
@@ -282,29 +320,94 @@ function vMine(){
 }
 
 function groupCard(g){
-  const L = g.role==="herald" ? LABELS_CAFE : LABELS_STOP;
-  return `<div class="card"><h2>${esc(g.name)}${g.chosen?'<span class="pill">chosen</span>':''}${S.me.group_id===g.id?'<span class="pill">your group</span>':''}</h2><p class="mem">${esc(membersOf(g.id).join(", "))}</p>
+  const L = g.role==="herald" ? LABELS_CAFE : (PERSONAS[g.role]&&PERSONAS[g.role].house) ? LABELS_PARTY : LABELS_STOP;
+  return `<div class="card"><h2>${esc(g.name)}${g.chosen?'<span class="pill">chosen</span>':''}${isMine(g)?'<span class="pill">your group</span>':''}</h2><p class="mem">${esc(membersOf(g.id).join(", "))}</p>
     ${Object.entries(L).map(([k,l])=>`<div class="f"><b>${l}</b>${g[k]?`<span>${esc(g[k])}</span>`:'<span class="empty">not yet</span>'}</div>`).join("")}</div>`;
 }
 function vBoard(){
   const norole = S.groups.filter(g=>!g.role);
-  $("#view").innerHTML = Object.entries(PERSONAS).map(([r,pe])=>{ const gs=S.groups.filter(g=>g.role===r);
-      return `<h2 style="margin:20px 0 0">${esc(pe.name)}</h2>${gs.length?gs.map(groupCard).join(""):`<div class="card"><p class="empty">Nobody has chosen this character yet.</p></div>`}`; }).join("")
+  const sect=(title,house)=>`<h1 style="font-size:19px;margin:26px 0 0;color:var(--pink)">${title}</h1>`+Object.entries(PERSONAS).filter(([r,x])=>!!x.house===house).map(([r,pe])=>{ const gs=S.groups.filter(g=>g.role===r);
+      return `<h2 style="margin:16px 0 0">${esc(pe.name)}</h2>${gs.length?gs.map(groupCard).join(""):`<div class="card"><p class="empty">Nobody has chosen this character yet.</p></div>`}`; }).join("");
+  $("#view").innerHTML = sect("On the road with Frankie",false)+sect("At the party house",true)
     + (norole.length?`<div class="card"><h2>Groups without a character yet</h2><p>${esc(norole.map(g=>g.name+" ("+membersOf(g.id).join(", ")+")").join("; "))}</p></div>`:"")
     + `<div class="card"><h2>Comments</h2><div id="cl">${S.comments.length?S.comments.map(m=>`<div class="cm"><b>${esc(m.author||"?")}</b> <small>${new Date(m.created_at).toLocaleString()}</small><br>${esc(m.body)}</div>`).join(""):'<p class="empty">No comments yet.</p>'}</div>
     <form id="cf"><label for="cb">Say something</label><textarea id="cb"></textarea><button class="go" type="submit">Post</button><span id="cs"></span></form></div>`;
   $("#cf").onsubmit=async ev=>{ ev.preventDefault(); const b=$("#cb").value; await act("qx_comment_add",{b},"#cs"); render(); };
 }
 
+
+const PROPS = [
+  ["The quest: starting out", [
+    ["Starting puzzle with the QR code", "Bare hands this to the Herald outside the cafe. Print a spare copy."],
+    ["Backup paper card for the Herald", "Lists the three token words and the skip word, in case Frankie's phone or the camera fails."],
+    ["Phone charger or battery pack (in the Herald's car)", "The quest app uses the camera and she will be on her phone all morning."],
+    ["Herald's cover-story prop (optional)", "A leaf-print sash or cape, a travel mug, anything that sells 'running into' her."],
+  ]],
+  ["The tokens (QR cards)", [
+    ["Leaf token card with QR code", "Plum and moss design, token name, QR code, and the typed word in small print. Pair with a real leaf cutting."],
+    ["Moonstone token card with QR code", "Pair with a real moonstone."],
+    ["Third token card with QR code (likely a Key)", "Pair with a small key. Final choice still open."],
+    ["Small bags, envelopes or ribbon", "So each friend can present their token in style."],
+  ]],
+  ["Clue stops (by character)", [
+    ["Hedge Witches: a plant pot, herb bundle or apron", "A witchy-cottagecore look. Leafy and green."],
+    ["Archivists: a book or journal", "For a riddle built from a real memory."],
+    ["Gatekeepers: a combination padlock with dials", "A callback to the California gate. A gate or archway if the spot has one."],
+    ["Clue cards for each stop", "Written clues, printed or handwritten, in the theme."],
+  ]],
+  ["The finale: the portal scene", [
+    ["Doorway, curtain or leafy arch", "The portal she walks through. Fairy lights and plants around it."],
+    ["Speaker and a music cue", "A music change when she opens the Gate."],
+    ["Hiding spots plan and a text cue for guests", "Everyone out of sight, then they appear on the cue."],
+    ["Phone on a tripod or a camera operator", "To film the moment she walks through."],
+    ["Fog machine or lighting change (optional)", "Safe for indoors. Plum and green lights."],
+  ]],
+  ["Decor: the Court of Lynda", [
+    ["Large leafy plants (monstera, ferns)", "Borrow from friends. No roses or flowers."],
+    ["Plum and moss fabric, table runners, lights", "Her two moods: witchy plum and woodland green."],
+    ["LED candles", "Real candles are a fire risk indoors."],
+    ["Fairy lights", ""],
+    ["Mushrooms, moss and crystal props", "Faux mushrooms, moss sheets, crystals."],
+    ["Welcome banner: The Court of Lynda welcomes Frankie", ""],
+    ["Photo spot or backdrop", "Leafy backdrop for pictures."],
+  ]],
+  ["Food and drinks (potluck)", [
+    ["Finger foods", "Macarons, cookies, tarts and pastries. No honey cakes or tea."],
+    ["Brunchy drinks", "Mojitos and mimosas, with non-alcoholic versions of each."],
+    ["Drink dispensers, pitchers, glasses and ice", ""],
+    ["Mint, citrus, sparkling wine and juice", "For the mojito and mimosa bars."],
+    ["Serving ware, platters, napkins and utensils", ""],
+    ["Name cards and ingredient or allergy labels", "Potion-style labels for fun."],
+  ]],
+  ["The gift", [
+    ["Presentation vessel", "A terrarium jar, toolbox or wooden crate."],
+    ["Cash project fund (envelope or card)", "From Bare, plus any friends who contribute."],
+    ["Card with the friends' messages", "From the message field on each card."],
+    ["Items friends are giving", "Check the board for the 'planning to give' notes."],
+  ]],
+];
+function vProps(){
+  const KEY="qx-props-v1"; let st={}; try{ st=JSON.parse(localStorage.getItem(KEY)||"{}"); }catch(e){}
+  const save=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(st)); }catch(e){} };
+  const done = id => !!(st.done&&st.done[id]);
+  const extra = st.extra||{};
+  $("#view").innerHTML = `<div class="card"><h2>Props and supplies</h2><p class="help">Only you can see this tab. Tick items off as you get them. Your ticks and any items you add are saved in this browser only.</p></div>`
+    + PROPS.map(([cat,items],ci)=>{ const all=items.map(([n,d],i)=>({id:ci+"."+i,n,d})).concat((extra[ci]||[]).map((n,i)=>({id:ci+".x"+i,n,d:"",x:1})));
+      return `<div class="card"><h2>${esc(cat)}</h2>${all.map(it=>`<label style="display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:8px 0"><input type="checkbox" style="width:auto;margin-top:5px" data-p="${it.id}" ${done(it.id)?'checked':''}><span><span${done(it.id)?' style="text-decoration:line-through;opacity:.6"':''}>${esc(it.n)}</span>${it.d?`<br><span class="mem">${esc(it.d)}</span>`:''}</span></label>`).join("")}
+      <form class="row" data-ax="${ci}"><input class="grow" placeholder="Add an item" style="font-size:15px"><button class="alt" type="submit">Add</button></form></div>`; }).join("");
+  document.querySelectorAll("[data-p]").forEach(c=>c.onchange=()=>{ st.done=st.done||{}; st.done[c.dataset.p]=c.checked; save(); vProps(); });
+  document.querySelectorAll("[data-ax]").forEach(f=>f.onsubmit=ev=>{ ev.preventDefault(); const v=f.querySelector("input").value.trim(); if(!v) return; st.extra=st.extra||{}; (st.extra[f.dataset.ax]=st.extra[f.dataset.ax]||[]).push(v); save(); vProps(); });
+}
+
 function vAdmin(){
   $("#view").innerHTML = `<div class="card"><h2>Export the story</h2><p class="help">Downloads everything friends have entered as one file. Send it to Claude to build the final quest.</p>
     <button class="go" id="ex">Download story.json</button> <button class="alt" id="cp">Copy JSON</button><span id="es"></span></div>
-  <div class="card"><h2>People</h2>${S.users.map(u=>`<div class="row"><span class="grow">${esc(u.name)}${u.id===S.me.id?' <span class="pill">you</span>':''}</span><select data-u="${u.id}"><option value="">(no group)</option>${S.groups.map(g=>`<option value="${g.id}" ${u.group_id===g.id?'selected':''}>${esc(g.name)}</option>`).join("")}</select><button class="alt" data-rp="${u.id}">Reset PIN</button>${u.id===S.me.id?'':`<button class="alt" data-rm="${u.id}">Remove</button>`}</div>`).join("")}<span id="s1"></span></div>
+  <div class="card"><h2>People</h2>${S.users.map(u=>`<div class="row"><span class="grow"><b>${esc(u.name)}</b>${u.id===S.me.id?' <span class="pill">you</span>':''}<br>${S.groups.length?S.groups.map(g=>`<button class="alt" style="padding:3px 8px;font-size:13px;margin:2px 4px 2px 0;${u.group_ids.includes(g.id)?'':'opacity:.45'}" data-m="${u.id}:${g.id}:${u.group_ids.includes(g.id)?0:1}">${u.group_ids.includes(g.id)?'✓ ':''}${esc(g.name)}</button>`).join(""):'<span class="mem">no groups yet</span>'}</span><button class="alt" data-rp="${u.id}">Reset PIN</button>${u.id===S.me.id?'':`<button class="alt" data-rm="${u.id}">Remove</button>`}</div>`).join("")}<p class="help">Tap a group name to add or remove that person.</p><span id="s1"></span></div>
   <div class="card"><h2>Groups</h2>${S.groups.length?S.groups.map(g=>`<div class="row"><span class="grow"><b>${esc(g.name)}</b></span><select data-g="${g.id}"><option value="">(no character)</option>${Object.entries(PERSONAS).map(([r,x])=>`<option value="${r}" ${g.role===r?'selected':''}>${esc(x.one)}</option>`).join("")}</select><button class="alt" data-c="${g.id}" data-v="${g.chosen?0:1}">${g.chosen?'Chosen ✓':'Choose'}</button><button class="alt" data-d="${g.id}">Delete</button></div>`).join(""):'<p class="empty">No groups.</p>'}<p class="help">"Choose" marks the groups you will use in the final quest.</p><span id="s2"></span></div>`;
   const get = async()=>JSON.stringify({exportedAt:new Date().toISOString(), ...(await rpc("qx_export",{k:K}))},null,2);
   $("#ex").onclick=async()=>{ try{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([await get()],{type:"application/json"})); a.download="story.json"; a.click(); }catch(e){ $("#es").className="err"; $("#es").textContent=e.message; } };
   $("#cp").onclick=async()=>{ try{ await navigator.clipboard.writeText(await get()); $("#es").className="ok"; $("#es").textContent="Copied ✓"; }catch(e){ $("#es").className="err"; $("#es").textContent=e.message; } };
-  document.querySelectorAll("[data-u]").forEach(s=>s.onchange=async()=>{ await act("qx_admin_move",{uid2:+s.dataset.u,gid:s.value?+s.value:null},"#s1"); render(); });
+  document.querySelectorAll("[data-m]").forEach(b=>b.onclick=async()=>{ const [u,g,v]=b.dataset.m.split(":"); await act("qx_admin_set_member",{uid2:+u,gid:+g,v:v==="1"},"#s1"); render(); });
   const nameOf=id=>(S.users.find(u=>u.id===id)||{}).name;
   document.querySelectorAll("[data-rp]").forEach(b=>b.onclick=async()=>{ const id=+b.dataset.rp; const pin=prompt("New PIN for "+nameOf(id)+" (4 to 8 digits). Tell them what it is."); if(pin){ await act("qx_admin_reset_pin",{uid2:id,newpin:pin},"#s1"); } });
   document.querySelectorAll("[data-rm]").forEach(b=>b.onclick=async()=>{ const id=+b.dataset.rm; if(confirm("Remove "+nameOf(id)+"? Their account is deleted and they are logged out.")){ await act("qx_admin_delete_user",{uid2:id},"#s1"); render(); } });
