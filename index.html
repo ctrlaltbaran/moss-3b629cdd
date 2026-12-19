@@ -251,6 +251,58 @@ const isMine = g => me_().group_ids.includes(g.id);
 let curGid = null;
 const myGroup = () => { const mg=myGroups(); return mg.find(g=>g.id===curGid) || mg[0] || null; };
 
+
+// Hover hints: hold the pointer over a control to see how it works
+const TIPS = [
+  ["[data-t=story]","The setup, the theme, what we need and how the day goes."],
+  ["[data-t=groups]","Join the group for the character you want to play. You can join more than one."],
+  ["[data-t=mine]","Your group's planning page: Bare's notes for you, your members, and the form everyone in your group fills in."],
+  ["[data-t=board]","See what every group has planned so far, and leave comments."],
+  ["[data-t=props]","Admin only: a checklist of everything we need for the quest and the party."],
+  ["[data-t=admin]","Admin only: export the story, manage people and groups, and write notes for each group."],
+  ["#lo","Log out on this device. Log back in with your name and PIN."],
+  ["[data-j]","Add yourself to this group. You will then see its notes and planning form."],
+  ["[data-lv]","Leave this group. You can rejoin later."],
+  ["#ganame","Type a partner's or guest's name. They do not need an account."],
+  ["#ga button","Add this person to your group."],
+  ["[data-gr]","Remove this guest from the group."],
+  ["#gsel","You are in more than one group. Pick which one to view and edit."],
+  ["#rs","Choose the character this group plays."],
+  ["#rb","Save the character choice."],
+  ["#f button[type=submit]","Save your group's card. Everyone in the group sees the update."],
+  ["#f input","Everyone in your group edits this same card, so coordinate with them."],
+  ["#f textarea","Everyone in your group edits this same card, so coordinate with them."],
+  ["#seed","Copies the current story text into the editor, once. After that you can edit every card."],
+  ["#addc","Create a new card, such as an announcement or schedule change."],
+  ["#rst","Replace every card with the original text. Your edits are lost."],
+  ["[data-e]","Edit this card's title and text."],
+  ["[data-mv]","Move this card up or down in the list."],
+  ["#ef #et","The card's heading."],
+  ["#ef #eb","Blank line = new paragraph. '- ' = bullet. '1. ' = numbered list. '## ' = heading. **two stars** = bold."],
+  ["#ef button[type=submit]","Save this card. Friends see the change right away."],
+  ["#edel","Delete this card for everyone."],
+  ["#ecancel","Close the editor without saving."],
+  ["[data-ns]","Save these notes. Only members of that character's groups can see them (plus you)."],
+  ["#ex","Download everything friends have entered as one file to give to Claude."],
+  ["#cp","Copy the same data to your clipboard."],
+  ["[data-m]","Add this person to the group, or remove them. A check mark means they are in."],
+  ["[data-rp]","Set a new PIN for someone who forgot theirs, then tell them."],
+  ["[data-rm]","Delete this person's account."],
+  ["[data-g]","Set which character this group plays."],
+  ["[data-c]","Mark this group as chosen for the final quest."],
+  ["[data-d]","Delete this group for everyone."],
+  ["[data-p]","Tick this off when you have it. Saved in this browser only."],
+  ["#cg button","Create a new group."],
+  ["#jc","The secret word Bare sent you."],
+  ["#an","Your first name is fine. Others will see it."],
+  ["#ap","4 to 8 digits. You use your name and PIN to log back in."],
+  ["#adm","Only for Bare."],
+];
+function applyTips(){
+  TIPS.forEach(([sel,txt])=>document.querySelectorAll(sel).forEach(el=>{ if(!el.hasAttribute("title")) el.setAttribute("title",txt); }));
+}
+new MutationObserver(applyTips).observe(document.body,{childList:true,subtree:true});
+
 function render(){
   const adm = S.me.is_admin;
   const tabs = [["story","The story"],["groups","Groups"],["mine","My group's card"],["board","Everyone's ideas"],...(adm?[["props","Props list"],["admin","Admin"]]:[])];
