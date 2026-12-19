@@ -486,13 +486,15 @@ function vMine(){
 
 function groupCard(g){
   const L = g.role==="herald" ? LABELS_CAFE : (PERSONAS[g.role]&&PERSONAS[g.role].house) ? LABELS_PARTY : LABELS_STOP;
-  return `<div class="card"><h2>${esc(g.name)}${g.chosen?'<span class="pill">chosen</span>':''}${isMine(g)?'<span class="pill">your group</span>':''}</h2><p class="mem">${esc(membersOf(g.id).join(", "))}</p>
-    ${Object.entries(L).map(([k,l])=>`<div class="f"><b>${l}</b>${g[k]?`<span>${esc(g[k])}</span>`:'<span class="empty">not yet</span>'}</div>`).join("")}</div>`;
+  const filled = Object.entries(L).filter(([k])=>g[k]);
+  return `<div class="card"><h2>${esc(g.name)}${g.chosen?'<span class="pill">chosen</span>':''}${isMine(g)?'<span class="pill">your group</span>':''}</h2><p class="mem">${esc(membersOf(g.id).join(", ")||"no members yet")}</p>
+    ${filled.length?filled.map(([k,l])=>`<div class="f"><b>${l}</b><span>${esc(g[k])}</span></div>`).join(""):'<p class="empty">Nothing added yet.</p>'}</div>`;
 }
 function vBoard(){
   const norole = S.groups.filter(g=>!g.role);
-  const sect=(title,house)=>`<h1 style="font-size:19px;margin:26px 0 0;color:var(--pink)">${title}</h1>`+Object.entries(PERSONAS).filter(([r,x])=>!!x.house===house).map(([r,pe])=>{ const gs=S.groups.filter(g=>g.role===r);
-      return `<div class="full"><h2 style="margin:16px 0 10px">${esc(pe.name)}</h2><div class="sub">${gs.length?gs.map(groupCard).join(""):`<div class="card"><p class="empty">Nobody has chosen this character yet.</p></div>`}</div></div>`; }).join("");
+  const order=Object.keys(PERSONAS);
+  const sect=(title,house)=>{ const gs=S.groups.filter(g=>g.role&&!!PERSONAS[g.role].house===house).sort((x,y)=>order.indexOf(x.role)-order.indexOf(y.role)||x.id-y.id);
+    return `<h1 style="font-size:19px;margin:26px 0 0;color:var(--pink)">${title}</h1><div class="full"><div class="sub">${gs.length?gs.map(groupCard).join(""):'<div class="card"><p class="empty">No groups here yet.</p></div>'}</div></div>`; };
   $("#view").innerHTML = sect("On the road with Frankie",false)+sect("At the party house",true)
     + (norole.length?`<div class="card"><h2>Groups without a character yet</h2><p>${esc(norole.map(g=>g.name+" ("+membersOf(g.id).join(", ")+")").join("; "))}</p></div>`:"")
     + `<div class="card full"><h2>Comments</h2><div id="cl">${S.comments.length?S.comments.map(m=>`<div class="cm"><b>${esc(m.author||"?")}</b> <small>${new Date(m.created_at).toLocaleString()}</small><br>${esc(m.body)}</div>`).join(""):'<p class="empty">No comments yet.</p>'}</div>
