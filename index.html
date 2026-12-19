@@ -39,6 +39,9 @@ button.lnk{background:none;border:0;color:var(--mut);text-decoration:underline;c
 .blob{width:84px;height:84px;float:right;margin:0 0 6px 10px;image-rendering:pixelated;animation:fl 3s ease-in-out infinite}
 @keyframes fl{50%{transform:translateY(-6px)}}
 .card.full{grid-column:1/-1}
+.mdh{font-size:16px;margin:14px 0 6px;color:var(--pink)}
+.card ul,.card ol{padding-left:22px}
+.edit textarea{min-height:240px}
 .warn{background:#3a1d3d;border:1px solid var(--pink);border-radius:10px;padding:10px;margin:12px 0;font-size:14px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}.row>*{flex:0 0 auto}.row .grow{flex:1 1 160px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
@@ -133,6 +136,7 @@ async function rpc(fn, args){
 // Local demo backend (mirrors the SQL functions; join code "lynda", admin code "bossfrog")
 function demoRpc(fn, a){
   const db = JSON.parse(localStorage.getItem("demo2")||"null") || {users:[],groups:[],comments:[],sessions:{},nu:1,ng:1,nc:1};
+  db.cards = db.cards || []; db.ncd = db.ncd || 1;
   const save=()=>localStorage.setItem("demo2",JSON.stringify(db));
   const clean=()=>{ db.groups=db.groups.filter(g=>db.users.some(u=>u.group_ids.includes(g.id))); };
   const me=()=>{ const id=db.sessions[a.k]; const u=db.users.find(x=>x.id===id); if(!u) throw new Error("bad session"); return u; };
@@ -155,7 +159,7 @@ function demoRpc(fn, a){
       u.fails=0; return session(u); }
     case "qx_logout": delete db.sessions[a.k]; save(); return null;
     case "qx_state":{ const u=me(); return {me:{id:u.id,name:u.name,is_admin:u.is_admin},
-      users:db.users.map(x=>({id:x.id,name:x.name,group_ids:x.group_ids})).sort((p,q)=>p.name.localeCompare(q.name)), groups:db.groups, comments:db.comments}; }
+      users:db.users.map(x=>({id:x.id,name:x.name,group_ids:x.group_ids})).sort((p,q)=>p.name.localeCompare(q.name)), groups:db.groups, comments:db.comments, cards:db.cards.slice().sort((x,y)=>x.pos-y.pos||x.id-y.id)}; }
     case "qx_group_create":{ const u=me(); const g={id:db.ng++,name:((a.gname||"").trim().slice(0,60))||"New group",role:null,chosen:false}; db.groups.push(g); u.group_ids.push(g.id); save(); return g.id; }
     case "qx_group_join":{ const u=me(); if(!db.groups.some(g=>g.id===a.gid)) throw new Error("no such group"); if(!u.group_ids.includes(a.gid)) u.group_ids.push(a.gid); save(); return null; }
     case "qx_group_leave":{ const u=me(); u.group_ids=u.group_ids.filter(x=>x!==a.gid); clean(); save(); return null; }
@@ -170,6 +174,13 @@ function demoRpc(fn, a){
     case "qx_admin_set_member":{ adminOnly(); const u=db.users.find(x=>x.id===a.uid2); if(!db.groups.some(g=>g.id===a.gid)) throw new Error("no such group"); if(u){ u.group_ids=u.group_ids.filter(x=>x!==a.gid); if(a.v) u.group_ids.push(a.gid); } clean(); save(); return null; }
     case "qx_admin_delete_user":{ const u=adminOnly(); if(a.uid2===u.id) throw new Error("you cannot remove yourself"); db.users=db.users.filter(x=>x.id!==a.uid2); Object.keys(db.sessions).forEach(t=>{ if(db.sessions[t]===a.uid2) delete db.sessions[t]; }); clean(); save(); return null; }
     case "qx_admin_reset_pin":{ adminOnly(); if(!/^[0-9]{4,8}$/.test(a.newpin||"")) throw new Error("PIN must be 4 to 8 digits"); const x=db.users.find(v=>v.id===a.uid2); if(x){ x.pin=a.newpin; x.fails=0; x.locked=0; Object.keys(db.sessions).forEach(t=>{ if(db.sessions[t]===x.id) delete db.sessions[t]; }); } save(); return null; }
+    case "qx_admin_card_save":{ adminOnly(); const t=(a.ttl||"").trim().slice(0,120); if(!t) throw new Error("a card needs a title");
+      if(a.cid==null){ const id=db.ncd++; db.cards.push({id:id,pos:(db.cards.reduce((m,c)=>Math.max(m,c.pos),0))+10,title:t,body:(a.bdy||"").slice(0,20000)}); save(); return id; }
+      const c=db.cards.find(x=>x.id===a.cid); if(c){ c.title=t; c.body=(a.bdy||"").slice(0,20000); } save(); return a.cid; }
+    case "qx_admin_card_delete":{ adminOnly(); db.cards=db.cards.filter(c=>c.id!==a.cid); save(); return null; }
+    case "qx_admin_card_move":{ adminOnly(); const L=db.cards.slice().sort((x,y)=>x.pos-y.pos||x.id-y.id); const i=L.findIndex(c=>c.id===a.cid), j=i+(a.dirn<0?-1:1);
+      if(i>=0&&j>=0&&j<L.length){ const t=L[i].pos; L[i].pos=L[j].pos; L[j].pos=t; if(L[i].pos===L[j].pos) L[i].pos+= (a.dirn<0?-1:1); } save(); return null; }
+    case "qx_admin_cards_reset":{ adminOnly(); db.cards=(a.items||[]).map((e,i)=>({id:db.ncd++,pos:(i+1)*10,title:(e.title||"Untitled").slice(0,120),body:(e.body||"").slice(0,20000)})); save(); return null; }
     case "qx_admin_delete_group":{ adminOnly(); db.users.forEach(u=>{ u.group_ids=u.group_ids.filter(x=>x!==a.gid); }); db.groups=db.groups.filter(g=>g.id!==a.gid); save(); return null; }
     case "qx_export":{ adminOnly(); return {groups:db.groups.map(g=>({...g,members:db.users.filter(u=>u.group_ids.includes(g.id)).map(u=>u.name)})),
       unassigned:db.users.filter(u=>!u.group_ids.length).map(u=>u.name), comments:db.comments}; }
@@ -246,44 +257,90 @@ function render(){
   ({story:vStory,groups:vGroups,mine:vMine,board:vBoard,props:vProps,admin:vAdmin})[tab]();
 }
 
+function md(src){
+  const lines=String(src||"").replace(/\r/g,"").split("\n"); let out="", i=0;
+  const inl=t=>esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>");
+  const isH=l=>/^##\s+/.test(l), isU=l=>/^-\s+/.test(l), isO=l=>/^\d+\.\s+/.test(l);
+  while(i<lines.length){
+    const ln=lines[i];
+    if(!ln.trim()){ i++; continue; }
+    if(isH(ln)){ out+=`<h3 class="mdh">${inl(ln.replace(/^##\s+/,""))}</h3>`; i++; continue; }
+    if(isU(ln)){ out+="<ul>"; while(i<lines.length&&isU(lines[i])){ out+=`<li>${inl(lines[i].replace(/^-\s+/,""))}</li>`; i++; } out+="</ul>"; continue; }
+    if(isO(ln)){ out+="<ol>"; while(i<lines.length&&isO(lines[i])){ out+=`<li>${inl(lines[i].replace(/^\d+\.\s+/,""))}</li>`; i++; } out+="</ol>"; continue; }
+    const para=[]; while(i<lines.length&&lines[i].trim()&&!isH(lines[i])&&!isU(lines[i])&&!isO(lines[i])){ para.push(inl(lines[i])); i++; }
+    out+="<p>"+para.join("<br>")+"</p>";
+  }
+  return out;
+}
+const bullets = a => a.map(x=>"- "+x).join("\n");
+const numbered = a => a.map((x,i)=>(i+1)+". "+x).join("\n");
+function defaultCards(){
+  return [
+    {title:"The setup", body: STORY.hook+"\n\n"+STORY.blob+"\n\n## The story in five beats\n\n"+numbered(STORY.plot)+"\n\n## The vibe\n\n"+STORY.vibe},
+    {title:"Two ways to help", body:
+"**You don't have to be part of the clues on the road.** There are two kinds of jobs:\n\n"+
+"- **On the road with Frankie:** the Herald (guide and driver) and the three clue stops (Hedge Witches, Archivists, Gatekeepers).\n"+
+"- **At the party house:** the **Court Builders** (set up and decorate), the **Feast Keepers** (run the potluck of finger foods and brunchy drinks), and the **Portal Crew** (coordinate the big scene when she opens the Gate and everyone comes out of hiding).\n\n"+
+"Pick whatever fits you. Many hands help, and the party needs just as much love as the quest.\n\n"+
+"**It's okay to be in more than one group.** For example, you could be on the road for clue stop 2, and once that's done, head over to the house, bring a dish for the potluck, and help plan the last scene."},
+    {title:"The theme: the Court of Lynda", body:
+"In the Court of Lynda, everything you love is named Lynda. It is a cozy, mysterious fantasy realm of big leafy plants (think monsteras and ferns), moss, candles, mushrooms and crochet. The quest is the mortal-world trial that opens the Gate between the realms, and the party is the Court's gathering.\n\n"+
+"Frankie has two moods, and the Court has both: **witchy and mysterious** (a plum purple palette) and **woodland fairy** (a dark, earthy moss green palette). Lean into either one, or mix them.\n\n"+
+"**Skip the roses, flowers and typical fantasy symbols** (no hearts, crowns or glitter), because Frankie is not into those. Leaves, plants, moss, mushrooms, crystals and candlelight are all great.\n\n"+
+"The party will follow the theme too: storybook or woodland dress, candles and greenery, finger foods (macarons, cookies, tarts and pastries) and brunchy drinks like mojitos and mimosas, with non-alcoholic versions too. So give your character a name and a little flavor. Keep it sweet and mysterious, never creepy."},
+    {title:"The characters", body: bullets(Object.values(PERSONAS).map(x=>"**"+x.name+":** "+x.blurb))+"\n\nYou can be a group of friends playing one character, like \"the Hedge Witches.\" Several groups can pick the same character, and Bare will choose the final lineup."},
+    {title:"What we need", body: numbered([
+"**A Herald (guide and driver).** Someone who meets us at the cafe. Text Bare when you're close. Bare will slip outside to hand you the puzzle with the QR code that starts the game. You then come in, 'run into' Frankie, take Bare's place, give her the puzzle, and drive her around to the clue stops and on to the party.",
+"**Three clue stops.** Each is run by a group playing a character (Hedge Witches, Archivists or Gatekeepers). Pick a spot in Mesa, write a clue that leads her there, and meet her at the spot.",
+"**Party helpers.** A team to **decorate the house in the theme**, a team to **run the potluck**, and a **Portal Crew** to plan the scene when she opens the Gate, everyone comes out of hiding, and she walks through into the party.",
+"**Three tokens.** **Bare will provide the tokens** (as QR cards). You don't make them up. Once she solves your clue, you hand her your token, and she scans it into Ghost-Bare to open the Gate."])},
+    {title:"Gifts", body:
+"Frankie loves practical gifts for her projects. She is hoping for **items she can use** for:\n\n- **DIY house projects**\n- **Projects in her office** (her bugs, plants and terrariums)\n- **A circular saw and other power tools** for more projects\n\n"+
+"If you know her style, **please get her actual items**. Tools, supplies, terrarium and plant gear, bug-keeping equipment, and craft or DIY materials are all great. Give whatever you like.\n\n"+
+"If you are not sure what to pick, you can **contribute to a cash project fund** instead. Bare is putting that fund together so Frankie can spend it on the right tools and supplies herself. Just tell Bare. There is no pressure, and no amount is expected.\n\n"+
+"Each group card has an optional spot to share what you plan to give, so we can avoid duplicates, and an optional message for Frankie."},
+    {title:"How to take part", body: numbered([
+"Go to the **Groups** tab. Create a group (even a group of one) or join a friend's. You can join more than one.",
+"Choose a character for your group: on the road (**Herald**, **Hedge Witches**, **Archivists**, **Gatekeepers**) or at the party house (**Court Builders**, **Feast Keepers**, **Portal Crew**). More than one group can choose the same character.",
+"Fill in **My group's card**. Everyone in your group edits the same card, so coordinate. You can change it any time.",
+"Read everyone else's ideas under **Everyone's ideas** and leave comments."])},
+    {title:"How the day goes", body: numbered(STORY.flow)},
+    {title:"Tone", body: STORY.tone},
+    {title:"Make it yours", body:
+"Your part should be **your moment with Frankie**. Look back on your own memories with her and build your clue around one. It will mean more to her than anything generic. A few prompts to get you thinking:\n\n"+bullets(STORY.memories)},
+  ];
+}
+let editing = null;   // a card id, "new", or null
+function storyCardHtml(c, idx, n, canEdit){
+  const first = c.title==="The setup";
+  return `<div class="card${first?' full':''}">${first?BLOB:''}<h2>${esc(c.title)}</h2>${md(c.body)}${canEdit?`<div class="row" style="margin-top:10px"><button class="alt" data-e="${c.id}">Edit</button><button class="alt" data-mv="${c.id}:-1" ${idx===0?'disabled':''}>↑ Up</button><button class="alt" data-mv="${c.id}:1" ${idx===n-1?'disabled':''}>↓ Down</button></div>`:''}</div>`;
+}
+function storyEditHtml(c){
+  return `<div class="card full edit"><h2>${c.id?'Edit card':'New card'}</h2><form id="ef"><label for="et">Title</label><input id="et" value="${esc(c.title)}">
+    <label for="eb">Text</label><p class="help">A blank line starts a new paragraph. Start a line with "- " for a bullet, "1. " for a numbered list, or "## " for a heading. **Two stars** around words make them bold.</p>
+    <textarea id="eb">${esc(c.body)}</textarea><div class="row"><button class="go" type="submit">Save</button><button class="alt" type="button" id="ecancel">Cancel</button>${c.id?'<button class="alt" type="button" id="edel">Delete card</button>':''}<span id="est"></span></div></form></div>`;
+}
 function vStory(){
-  $("#view").innerHTML = `<div class="card full">${BLOB}<h2>The setup</h2><p>${esc(STORY.hook)}</p><p>${esc(STORY.blob)}</p>
-    <h2 style="margin-top:14px">The story in five beats</h2><ol>${STORY.plot.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>
-    <h2 style="margin-top:14px">The vibe</h2><p>${esc(STORY.vibe)}</p></div>
-  <div class="card"><h2>Two ways to help</h2>
-    <p><b>You don't have to be part of the clues on the road.</b> There are two kinds of jobs:</p>
-    <ul><li><b>On the road with Frankie:</b> the Herald (guide and driver) and the three clue stops (Hedge Witches, Archivists, Gatekeepers).</li>
-    <li><b>At the party house:</b> the <b>Court Builders</b> (set up and decorate), the <b>Feast Keepers</b> (run the potluck of finger foods and brunchy drinks), and the <b>Portal Crew</b> (coordinate the big scene when she opens the Gate and everyone comes out of hiding).</li></ul>
-    <p>Pick whatever fits you. Many hands help, and the party needs just as much love as the quest.</p>
-    <p><b>It's okay to be in more than one group.</b> For example, you could be on the road for clue stop 2, and once that's done, head over to the house, bring a dish for the potluck, and help plan the last scene.</p></div>
-  <div class="card"><h2>The theme: the Court of Lynda</h2>
-    <p>In the Court of Lynda, everything you love is named Lynda. It is a cozy, mysterious fantasy realm of big leafy plants (think monsteras and ferns), moss, candles, mushrooms and crochet. The quest is the mortal-world trial that opens the Gate between the realms, and the party is the Court's gathering.</p>
-    <p>Frankie has two moods, and the Court has both: <b>witchy and mysterious</b> (a plum purple palette) and <b>woodland fairy</b> (a dark, earthy moss green palette). Lean into either one, or mix them.</p>
-    <p><b>Skip the roses, flowers and typical fantasy symbols</b> (no hearts, crowns or glitter), because Frankie is not into those. Leaves, plants, moss, mushrooms, crystals and candlelight are all great.</p>
-    <p>The party will follow the theme too: storybook or woodland dress, candles and greenery, finger foods (macarons, cookies, tarts and pastries) and brunchy drinks like mojitos and mimosas, with non-alcoholic versions too. So give your character a name and a little flavor. Keep it sweet and mysterious, never creepy.</p></div>
-  <div class="card"><h2>The characters</h2>${Object.values(PERSONAS).map(x=>`<div class="f"><b>${esc(x.name)}</b><span>${esc(x.blurb)}</span></div>`).join("")}
-    <p class="help">You can be a group of friends playing one character, like "the Hedge Witches." Several groups can pick the same character, and Bare will choose the final lineup.</p></div>
-  <div class="card"><h2>What we need</h2><ol>
-    <li><b>A Herald (guide and driver).</b> Someone who meets us at the cafe. Text Bare when you're close. Bare will slip outside to hand you the puzzle with the QR code that starts the game. You then come in, 'run into' Frankie, take Bare's place, give her the puzzle, and drive her around to the clue stops and on to the party.</li>
-    <li><b>Three clue stops.</b> Each is run by a group playing a character (Hedge Witches, Archivists or Gatekeepers). Pick a spot in Mesa, write a clue that leads her there, and meet her at the spot.</li>
-    <li><b>Party helpers.</b> A team to <b>decorate the house in the theme</b>, a team to <b>run the potluck</b>, and a <b>Portal Crew</b> to plan the scene when she opens the Gate, everyone comes out of hiding, and she walks through into the party.</li>
-    <li><b>Three tokens.</b> <b>Bare will provide the tokens</b> (as QR cards). You don't make them up. Once she solves your clue, you hand her your token, and she scans it into Ghost-Bare to open the Gate.</li>
-  </ol></div>
-  <div class="card"><h2>Gifts</h2>
-    <p>Frankie loves practical gifts for her projects. She is hoping for <b>items she can use</b> for:</p>
-    <ul><li><b>DIY house projects</b></li><li><b>Projects in her office</b> (her bugs, plants and terrariums)</li><li><b>A circular saw and other power tools</b> for more projects</li></ul>
-    <p>If you know her style, <b>please get her actual items</b>. Tools, supplies, terrarium and plant gear, bug-keeping equipment, and craft or DIY materials are all great. Give whatever you like.</p>
-    <p>If you are not sure what to pick, you can <b>contribute to a cash project fund</b> instead. Bare is putting that fund together so Frankie can spend it on the right tools and supplies herself. Just tell Bare. There is no pressure, and no amount is expected.</p>
-    <p>Each group card has an optional spot to share what you plan to give, so we can avoid duplicates, and an optional message for Frankie.</p></div>
-  <div class="card"><h2>How to take part</h2><ol>
-    <li>Go to the <b>Groups</b> tab. Create a group (even a group of one) or join a friend's. You can join more than one.</li>
-    <li>Choose a character for your group: on the road (<b>Herald</b>, <b>Hedge Witches</b>, <b>Archivists</b>, <b>Gatekeepers</b>) or at the party house (<b>Court Builders</b>, <b>Feast Keepers</b>, <b>Portal Crew</b>). More than one group can choose the same character.</li>
-    <li>Fill in <b>My group's card</b>. Everyone in your group edits the same card, so coordinate. You can change it any time.</li>
-    <li>Read everyone else's ideas under <b>Everyone's ideas</b> and leave comments.</li>
-  </ol></div>
-  <div class="card"><h2>How the day goes</h2><ol>${STORY.flow.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></div>
-  <div class="card"><h2>Tone</h2><p>${esc(STORY.tone)}</p></div>
-  <div class="card"><h2>Make it yours</h2><p>Your part should be <b>your moment with Frankie</b>. Look back on your own memories with her and build your clue around one. It will mean more to her than anything generic. A few prompts to get you thinking:</p><ul>${STORY.memories.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`;
+  const adm=S.me.is_admin, real=(S.cards&&S.cards.length)?S.cards:null;
+  const cards = real || defaultCards().map(c=>({id:null,title:c.title,body:c.body}));
+  let html="";
+  if(adm){ html+=`<div class="card full"><div class="row"><b>Editor</b><button class="alt" id="addc">Add card</button>${real?'<button class="alt" id="rst">Restore default text</button>':'<button class="go" style="margin:0" id="seed">Start editing: load the current text</button>'}<span id="es2"></span></div>
+    <p class="help">${real?'Use Edit on any card to change its wording, or Add card for something new. Friends see changes right after you save.':'The cards below are the built-in text. Click "Start editing" once to copy them into the editor.'}</p></div>`; }
+  if(editing==="new") html+=storyEditHtml({id:null,title:"",body:""});
+  html+=cards.map((c,i)=> (real&&editing===c.id)?storyEditHtml(c):storyCardHtml(c,i,cards.length,adm&&real)).join("");
+  $("#view").innerHTML=html;
+  const redo=()=>render();
+  if($("#addc")) $("#addc").onclick=()=>{ editing="new"; vStory(); window.scrollTo(0,0); };
+  if($("#seed")) $("#seed").onclick=async()=>{ await act("qx_admin_cards_reset",{items:defaultCards()},"#es2"); redo(); };
+  if($("#rst")) $("#rst").onclick=async()=>{ if(confirm("Replace ALL cards with the default text? Your edits and added cards will be lost.")){ editing=null; await act("qx_admin_cards_reset",{items:defaultCards()},"#es2"); redo(); } };
+  document.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{ editing=+b.dataset.e; vStory(); });
+  document.querySelectorAll("[data-mv]").forEach(b=>b.onclick=async()=>{ const [id,d]=b.dataset.mv.split(":"); await act("qx_admin_card_move",{cid:+id,dirn:+d},"#es2"); redo(); });
+  if($("#ef")){
+    const cur=editing==="new"?null:editing;
+    $("#ecancel").onclick=()=>{ editing=null; vStory(); };
+    if($("#edel")) $("#edel").onclick=async()=>{ if(confirm("Delete this card?")){ await act("qx_admin_card_delete",{cid:cur},"#est"); editing=null; redo(); } };
+    $("#ef").onsubmit=async ev=>{ ev.preventDefault(); const r=await act("qx_admin_card_save",{cid:cur,ttl:$("#et").value,bdy:$("#eb").value},"#est"); if(r!==undefined){ editing=null; redo(); } };
+  }
 }
 
 function characterList(){
