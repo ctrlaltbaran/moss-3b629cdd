@@ -10,6 +10,13 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;padding:16px;padding-bottom:60px}
 .wrap{max-width:760px;margin:0 auto}
+@media (min-width:900px){.wrap{max-width:1240px}body{padding:24px 32px 70px}}
+#view.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(380px,100%),1fr));gap:16px;align-items:start}
+#view.grid>.card{margin:0}
+.sub{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(380px,100%),1fr));gap:16px;align-items:start}
+.sub>.card{margin:0}
+#view.grid>h1,#view.grid>h2,#view.grid>.full{grid-column:1/-1;margin-bottom:0}
+#view.narrow{max-width:760px}
 h1{font-size:22px;margin:6px 0 2px} h2{font-size:18px;margin:0 0 8px;color:var(--acc)}
 .sub{color:var(--mut);margin:0 0 14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
@@ -31,6 +38,7 @@ button.lnk{background:none;border:0;color:var(--mut);text-decoration:underline;c
 .cm{border-top:1px solid var(--line);padding:8px 0}.cm small{color:var(--mut)}
 .blob{width:84px;height:84px;float:right;margin:0 0 6px 10px;image-rendering:pixelated;animation:fl 3s ease-in-out infinite}
 @keyframes fl{50%{transform:translateY(-6px)}}
+.card.full{grid-column:1/-1}
 .warn{background:#3a1d3d;border:1px solid var(--pink);border-radius:10px;padding:10px;margin:12px 0;font-size:14px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}.row>*{flex:0 0 auto}.row .grow{flex:1 1 160px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
@@ -228,17 +236,18 @@ const myGroup = () => { const mg=myGroups(); return mg.find(g=>g.id===curGid) ||
 function render(){
   const adm = S.me.is_admin;
   const tabs = [["story","The story"],["groups","Groups"],["mine","My group's card"],["board","Everyone's ideas"],...(adm?[["props","Props list"],["admin","Admin"]]:[])];
-  $("#app").innerHTML = `<div class="top">${header()}<div class="mem">Hi, <b>${esc(S.me.name)}</b>${adm?' <span class="pill">admin</span>':''} <button class="lnk" id="lo">Log out</button></div></div>
+  $("#app").innerHTML = `<div class="top"><div>${header()}</div><div class="mem">Hi, <b>${esc(S.me.name)}</b>${adm?' <span class="pill">admin</span>':''} <button class="lnk" id="lo">Log out</button></div></div>
     <div class="warn">Secret! Frankie must not see this page. Close it if she's nearby.</div>
     <div class="tabs">${tabs.map(([id,l])=>`<button data-t="${id}" class="${tab===id?'on':''}">${l}</button>`).join("")}</div>
     <div id="view"></div>`;
   $("#lo").onclick=()=>logout();
   document.querySelectorAll(".tabs button").forEach(b=>b.onclick=async()=>{ tab=b.dataset.t; try{ await load(); }catch(e){} render(); });
+  $("#view").className = tab==="mine" ? "narrow" : "grid";
   ({story:vStory,groups:vGroups,mine:vMine,board:vBoard,props:vProps,admin:vAdmin})[tab]();
 }
 
 function vStory(){
-  $("#view").innerHTML = `<div class="card">${BLOB}<h2>The setup</h2><p>${esc(STORY.hook)}</p><p>${esc(STORY.blob)}</p>
+  $("#view").innerHTML = `<div class="card full">${BLOB}<h2>The setup</h2><p>${esc(STORY.hook)}</p><p>${esc(STORY.blob)}</p>
     <h2 style="margin-top:14px">The story in five beats</h2><ol>${STORY.plot.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>
     <h2 style="margin-top:14px">The vibe</h2><p>${esc(STORY.vibe)}</p></div>
   <div class="card"><h2>Two ways to help</h2>
@@ -327,10 +336,10 @@ function groupCard(g){
 function vBoard(){
   const norole = S.groups.filter(g=>!g.role);
   const sect=(title,house)=>`<h1 style="font-size:19px;margin:26px 0 0;color:var(--pink)">${title}</h1>`+Object.entries(PERSONAS).filter(([r,x])=>!!x.house===house).map(([r,pe])=>{ const gs=S.groups.filter(g=>g.role===r);
-      return `<h2 style="margin:16px 0 0">${esc(pe.name)}</h2>${gs.length?gs.map(groupCard).join(""):`<div class="card"><p class="empty">Nobody has chosen this character yet.</p></div>`}`; }).join("");
+      return `<div class="full"><h2 style="margin:16px 0 10px">${esc(pe.name)}</h2><div class="sub">${gs.length?gs.map(groupCard).join(""):`<div class="card"><p class="empty">Nobody has chosen this character yet.</p></div>`}</div></div>`; }).join("");
   $("#view").innerHTML = sect("On the road with Frankie",false)+sect("At the party house",true)
     + (norole.length?`<div class="card"><h2>Groups without a character yet</h2><p>${esc(norole.map(g=>g.name+" ("+membersOf(g.id).join(", ")+")").join("; "))}</p></div>`:"")
-    + `<div class="card"><h2>Comments</h2><div id="cl">${S.comments.length?S.comments.map(m=>`<div class="cm"><b>${esc(m.author||"?")}</b> <small>${new Date(m.created_at).toLocaleString()}</small><br>${esc(m.body)}</div>`).join(""):'<p class="empty">No comments yet.</p>'}</div>
+    + `<div class="card full"><h2>Comments</h2><div id="cl">${S.comments.length?S.comments.map(m=>`<div class="cm"><b>${esc(m.author||"?")}</b> <small>${new Date(m.created_at).toLocaleString()}</small><br>${esc(m.body)}</div>`).join(""):'<p class="empty">No comments yet.</p>'}</div>
     <form id="cf"><label for="cb">Say something</label><textarea id="cb"></textarea><button class="go" type="submit">Post</button><span id="cs"></span></form></div>`;
   $("#cf").onsubmit=async ev=>{ ev.preventDefault(); const b=$("#cb").value; await act("qx_comment_add",{b},"#cs"); render(); };
 }
@@ -391,7 +400,7 @@ function vProps(){
   const save=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(st)); }catch(e){} };
   const done = id => !!(st.done&&st.done[id]);
   const extra = st.extra||{};
-  $("#view").innerHTML = `<div class="card"><h2>Props and supplies</h2><p class="help">Only you can see this tab. Tick items off as you get them. Your ticks and any items you add are saved in this browser only.</p></div>`
+  $("#view").innerHTML = `<div class="card full"><h2>Props and supplies</h2><p class="help">Only you can see this tab. Tick items off as you get them. Your ticks and any items you add are saved in this browser only.</p></div>`
     + PROPS.map(([cat,items],ci)=>{ const all=items.map(([n,d],i)=>({id:ci+"."+i,n,d})).concat((extra[ci]||[]).map((n,i)=>({id:ci+".x"+i,n,d:"",x:1})));
       return `<div class="card"><h2>${esc(cat)}</h2>${all.map(it=>`<label style="display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:8px 0"><input type="checkbox" style="width:auto;margin-top:5px" data-p="${it.id}" ${done(it.id)?'checked':''}><span><span${done(it.id)?' style="text-decoration:line-through;opacity:.6"':''}>${esc(it.n)}</span>${it.d?`<br><span class="mem">${esc(it.d)}</span>`:''}</span></label>`).join("")}
       <form class="row" data-ax="${ci}"><input class="grow" placeholder="Add an item" style="font-size:15px"><button class="alt" type="submit">Add</button></form></div>`; }).join("");
