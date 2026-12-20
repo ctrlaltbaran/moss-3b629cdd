@@ -489,7 +489,8 @@ function groupJoinCard(g){
 }
 function vGroups(){
   const solo = S.users.filter(u=>!u.group_ids.length);
-  const gs = S.groups.slice().sort((x,y)=>(x.preset===y.preset?0:x.preset?-1:1)||x.id-y.id);
+  const ord=Object.keys(PERSONAS), rk=g=>g.role?ord.indexOf(g.role):99;
+  const gs = S.groups.slice().sort((x,y)=>(x.preset===y.preset?0:x.preset?-1:1)||rk(x)-rk(y)||x.id-y.id);
   const road = gs.filter(g=>!(PERSONAS[g.role]||{}).house), house = gs.filter(g=>(PERSONAS[g.role]||{}).house);
   $("#view").innerHTML = `
   <div class="card full"><h2>Pick your group${edBtn("data-edintro","Edit intro")}</h2><p class="help">${esc(groupsIntro())} <span id="s1"></span></p></div>
