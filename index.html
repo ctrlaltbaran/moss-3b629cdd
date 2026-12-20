@@ -17,6 +17,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-app
 .sub>.card{margin:0}
 #view.grid>h1,#view.grid>h2,#view.grid>.full{grid-column:1/-1;margin-bottom:0}
 #view.narrow{max-width:760px}
+#view.two{grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr))}
+.bl li{padding:6px 0;border-bottom:1px solid var(--line);list-style:none}.bl{padding-left:0!important}.bl li:last-child{border-bottom:0}
+.bl a{color:var(--pink);font-size:13px;margin-left:8px}
 .mcols{display:grid;gap:16px;align-items:start}.mleft>.card,.mright>.card{margin:0 0 16px}
 @media (min-width:900px){#view.wide{max-width:none}.mcols{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}}
 h1{font-size:22px;margin:6px 0 2px} h2{font-size:18px;margin:0 0 8px;color:var(--acc)}
@@ -84,6 +87,7 @@ const STORY = {
   memories: ["A trip, an adventure or a day you spent together", "Something that always makes the two of you laugh", "A show, game, song, snack or hobby you share", "A moment she was there for you (or you for her)", "A nickname, catchphrase or running joke only you two get"],
 };
 
+const LIST_KIND = {herald:"prop",witch:"prop",archivist:"prop",gatekeeper:"prop",feast:"serve",builder:"decor"};
 const PERSONAS = {
   herald:{name:"The Heralds", one:"Herald", blurb:"The guides and drivers. They meet us at the cafe, take Bare's place, give Frankie the QR puzzle, and drive her between realms (the clue stops, then the party).", tip:"Think: a travelling storyteller, a royal courier, a knight who happens to own a car.", spots:"The cafe and the car"},
   witch:{name:"The Hedge Witches", one:"Hedge Witch", blurb:"Leafy plants, herbs, potions, charms and cozy magic. A clue stop with a witchy cottagecore feel.", tip:"Clue ideas: a missing ingredient, a potion recipe, a charm to find. Something handmade, leafy or green works well.", spots:"A plant nursery, farmers market, craft store, greenhouse or plant shop"},
@@ -149,22 +153,24 @@ async function rpc(fn, args){
 // Local demo backend (mirrors the SQL functions; join code "lynda", admin code "bossfrog")
 function demoRpc(fn, a){
   const db = JSON.parse(localStorage.getItem("demo2")||"null") || {users:[],groups:[],comments:[],sessions:{},nu:1,ng:1,nc:1};
-  db.cards = db.cards || []; db.ncd = db.ncd || 1; db.notes = db.notes || {}; db.guests = db.guests || []; db.ngs = db.ngs || 1; db.texts = db.texts || {}; db.answers = db.answers || []; db.naa = db.naa || 1; db.bring = db.bring || []; db.nbr = db.nbr || 1;
+  db.cards = db.cards || []; db.ncd = db.ncd || 1; db.notes = db.notes || {}; db.guests = db.guests || []; db.ngs = db.ngs || 1; db.texts = db.texts || {}; db.answers = db.answers || []; db.naa = db.naa || 1; db.bring = db.bring || []; db.nbr = db.nbr || 1; db.gprops = db.gprops || []; db.ngp = db.ngp || 1; db.trusted = db.trusted || ["thistle","viola","kass","nieve","eli","ryan","hillary","stephanie","rosie"]; db.newro = !!db.newro;
   if(!db.groups.some(g=>g.preset)){ Object.entries(PERSONAS).forEach(([r,x])=>db.groups.push({id:db.ng++,name:x.name,role:r,chosen:false,preset:true})); localStorage.setItem("demo2",JSON.stringify(db)); }
   const save=()=>localStorage.setItem("demo2",JSON.stringify(db));
   const clean=()=>{ db.groups=db.groups.filter(g=>g.preset||db.users.some(u=>u.group_ids.includes(g.id))); };
-  const me=()=>{ const id=db.sessions[a.k]; const u=db.users.find(x=>x.id===id); if(!u||u.needs_verify) throw new Error("bad session"); return u; };
+  const me=rd=>{ const id=db.sessions[a.k]; const u=db.users.find(x=>x.id===id); if(!u||u.needs_verify) throw new Error("bad session"); if(u.read_only&&!rd) throw new Error("read only until verified"); return u; };
   const adminOnly=()=>{ const u=me(); if(!u.is_admin) throw new Error("admin only"); return u; };
   const session=u=>{ const t=Math.random().toString(36).slice(2)+Date.now().toString(36); db.sessions[t]=u.id; save(); return {session:t}; };
   const mayEdit=(u,gid)=>{ if(!u.is_admin && !u.group_ids.includes(gid)) throw new Error("not your group"); };
   switch(fn){
     case "qx_register":{
-      if((a.code||"").trim().toLowerCase()!=="lynda") throw new Error("wrong join code");
+      if(db.regLock&&db.regLock>Date.now()) return {error:"too many tries. Wait a few minutes"};
+      if((a.code||"").trim().toLowerCase()!=="lynda"){ db.regFails=(db.regFails||0)+1; if(db.regFails>=8){ db.regFails=0; db.regLock=Date.now()+600000; } save(); return {error:"wrong join code"}; }
+      db.regFails=0;
       const n=(a.nm||"").trim(); if(n.length<2||n.length>40) throw new Error("name must be 2 to 40 characters");
       if(!/^[0-9]{4,8}$/.test(a.pin||"")) throw new Error("PIN must be 4 to 8 digits");
       if(db.users.some(u=>u.name.toLowerCase()===n.toLowerCase())) throw new Error("that name is taken. Log in instead");
       let adm=false; if(a.admin_code){ if(a.admin_code==="bossfrog") adm=true; else throw new Error("wrong admin code"); }
-      const u={id:db.nu++,name:n,pin:a.pin,is_admin:adm,group_ids:[],fails:0,locked:0}; db.users.push(u); return session(u); }
+      const u={id:db.nu++,name:n,pin:a.pin,is_admin:adm,group_ids:[],fails:0,locked:0}; if(!adm){ if(db.trusted.includes(n.toLowerCase())) u.verified=true; else if(db.newro) u.read_only=true; } db.users.push(u); return session(u); }
     case "qx_login":{
       const u=db.users.find(x=>x.name.toLowerCase()===(a.nm||"").trim().toLowerCase());
       if(!u) return {error:"wrong name or PIN"};
@@ -172,8 +178,8 @@ function demoRpc(fn, a){
       if(u.pin!==a.pin){ u.fails++; if(u.fails>=5){u.fails=0;u.locked=Date.now()+600000;} save(); return {error:"wrong name or PIN"}; }
       u.fails=0; return session(u); }
     case "qx_logout": delete db.sessions[a.k]; save(); return null;
-    case "qx_state":{ const u0=db.users.find(x=>x.id===db.sessions[a.k]); if(u0&&u0.needs_verify&&!u0.is_admin) return {verify:true,me:{id:u0.id,name:u0.name,is_admin:false}}; const u=me(); return {me:{id:u.id,name:u.name,is_admin:u.is_admin},
-      users:db.users.map(x=>({id:x.id,name:x.name,group_ids:x.group_ids,...(u.is_admin?{needs_verify:!!x.needs_verify,verified:!!x.verified}:{})})).sort((p,q)=>p.name.localeCompare(q.name)), groups:db.groups, comments:db.comments, cards:db.cards.slice().sort((x,y)=>x.pos-y.pos||x.id-y.id), guests:db.guests.map(x=>({id:x.id,group_id:x.group_id,name:x.name,added_by:(db.users.find(u=>u.id===x.added_by)||{}).name})), texts:db.texts, answers:db.answers.map(x=>({...x,author:(db.users.find(u=>u.id===x.user_id)||{}).name})), bring:db.bring.map(x=>({...x,who:(db.users.find(u=>u.id===x.user_id)||{}).name})), notes:Object.fromEntries(Object.entries(db.notes).filter(([r])=>u.is_admin||db.groups.some(g=>g.role===r&&u.group_ids.includes(g.id))))}; }
+    case "qx_state":{ const u0=db.users.find(x=>x.id===db.sessions[a.k]); if(u0&&u0.needs_verify&&!u0.is_admin) return {verify:true,me:{id:u0.id,name:u0.name,is_admin:false}}; const u=me(true); return {me:{id:u.id,name:u.name,is_admin:u.is_admin,read_only:!!u.read_only},
+      users:db.users.map(x=>({id:x.id,name:x.name,group_ids:x.group_ids,...(u.is_admin?{needs_verify:!!x.needs_verify,read_only:!!x.read_only,verified:!!x.verified}:{})})).sort((p,q)=>p.name.localeCompare(q.name)), groups:db.groups, comments:db.comments, cards:db.cards.slice().sort((x,y)=>x.pos-y.pos||x.id-y.id), guests:db.guests.map(x=>({id:x.id,group_id:x.group_id,name:x.name,added_by:(db.users.find(u=>u.id===x.added_by)||{}).name})), gprops:db.gprops.filter(x=>u.is_admin||u.group_ids.includes(x.group_id)).map(x=>({...x,added_by:(db.users.find(v=>v.id===x.added_by)||{}).name})), trusted:u.is_admin?db.trusted:[], new_readonly:!!(u.is_admin&&db.newro), texts:db.texts, answers:db.answers.map(x=>({...x,author:(db.users.find(u=>u.id===x.user_id)||{}).name})), bring:db.bring.map(x=>({...x,who:x.group_id?((db.groups.find(g=>g.id===x.group_id)||{}).name):(db.users.find(u=>u.id===x.user_id)||{}).name})), notes:Object.fromEntries(Object.entries(db.notes).filter(([r])=>u.is_admin||db.groups.some(g=>g.role===r&&u.group_ids.includes(g.id))))}; }
     case "qx_group_create":{ const u=adminOnly(); if(!u.is_admin) throw new Error("only the admin can create groups"); const g={id:db.ng++,name:((a.gname||"").trim().slice(0,60))||"New group",role:null,chosen:false}; db.groups.push(g); u.group_ids.push(g.id); save(); return g.id; }
     case "qx_group_join":{ const u=me(); if(!db.groups.some(g=>g.id===a.gid)) throw new Error("no such group"); if(!u.group_ids.includes(a.gid)) u.group_ids.push(a.gid); save(); return null; }
     case "qx_group_leave":{ const u=me(); u.group_ids=u.group_ids.filter(x=>x!==a.gid); clean(); save(); return null; }
@@ -186,9 +192,17 @@ function demoRpc(fn, a){
     case "qx_answer_save":{ const u=me(); mayEdit(u,a.gid); if(!db.groups.some(g=>g.id===a.gid)) throw new Error("no such group");
       let r=db.answers.find(x=>x.group_id===a.gid&&x.user_id===u.id); if(!r){ r={id:db.naa++,group_id:a.gid,user_id:u.id}; db.answers.push(r); }
       ["takeon","needs","stop_name","stop_address","clue","token_word","hint","gift","notes"].forEach(k=>r[k]=String((a.p||{})[k]||"").slice(0,4000)); save(); return null; }
-    case "qx_bring_add":{ const u=me(); if(!["food","prop"].includes(a.kd)) throw new Error("bad list"); const i=(a.itm||"").trim().slice(0,120); if(i.length<2) throw new Error("type what you are bringing");
-      if(db.bring.filter(x=>x.user_id===u.id).length>=40) throw new Error("that is plenty. Remove one first"); const id=db.nbr++; db.bring.push({id:id,user_id:u.id,kind:a.kd,item:i,note:(a.nt||"").trim().slice(0,200)||null}); save(); return id; }
-    case "qx_bring_remove":{ const u=me(); db.bring=db.bring.filter(x=>!(x.id===a.bid&&(x.user_id===u.id||u.is_admin))); save(); return null; }
+    case "qx_bring_add":{ const u=me(); if(!["food","prop","decor","serve"].includes(a.kd)) throw new Error("bad list"); const i=(a.itm||"").trim().slice(0,120); if(i.length<2) throw new Error("type what you are bringing");
+      if(db.bring.filter(x=>x.user_id===u.id).length>=40) throw new Error("that is plenty. Remove one first"); if(a.pl&&!PERSONAS[a.pl]&&a.pl!=="general") throw new Error("bad group"); const id=db.nbr++; db.bring.push({id:id,user_id:u.id,kind:a.kd,item:i,note:(a.nt||"").trim().slice(0,200)||null,place:a.pl||null}); save(); return id; }
+    case "qx_bring_remove":{ const u=me(); db.bring=db.bring.filter(x=>!(x.id===a.bid&&((x.user_id===u.id&&!x.group_id)||u.is_admin))); save(); return null; }
+    case "qx_gprop_add":{ const u=me(); mayEdit(u,a.gid); const g=db.groups.find(x=>x.id===a.gid); if(!g) throw new Error("no such group"); if(!LIST_KIND[g.role]) throw new Error("this group does not have a list");
+      if(g.props_final) throw new Error("the list was submitted. Reopen it to add more"); const i=(a.itm||"").trim().slice(0,120); if(i.length<2) throw new Error("type what it is");
+      if(db.gprops.filter(x=>x.group_id===a.gid).length>=30) throw new Error("that is plenty for one group"); const id=db.ngp++; db.gprops.push({id:id,group_id:a.gid,item:i,note:(a.nt||"").trim().slice(0,200)||null,added_by:u.id}); save(); return id; }
+    case "qx_gprop_remove":{ const u=me(); const x=db.gprops.find(v=>v.id===a.pid); if(!x) return null; mayEdit(u,x.group_id); if((db.groups.find(g=>g.id===x.group_id)||{}).props_final) throw new Error("the list was submitted. Reopen it to change it"); db.gprops=db.gprops.filter(v=>v.id!==a.pid); save(); return null; }
+    case "qx_gprops_submit":{ const u=me(); mayEdit(u,a.gid); const g=db.groups.find(x=>x.id===a.gid); if(!g) throw new Error("no such group"); if(!LIST_KIND[g.role]) throw new Error("this group does not have a list");
+      const L=db.gprops.filter(x=>x.group_id===a.gid); if(!L.length) throw new Error("add at least one item first"); db.bring=db.bring.filter(x=>x.group_id!==a.gid);
+      L.forEach(x=>db.bring.push({id:db.nbr++,user_id:u.id,kind:LIST_KIND[g.role],item:x.item,note:x.note,place:g.role,group_id:a.gid})); g.props_final=true; save(); return null; }
+    case "qx_gprops_reopen":{ const u=me(); mayEdit(u,a.gid); db.bring=db.bring.filter(x=>x.group_id!==a.gid); const g=db.groups.find(x=>x.id===a.gid); if(g) g.props_final=false; save(); return null; }
     case "qx_comment_add":{ const u=me(); if(!(a.b||"").trim()) return null; db.comments.push({id:db.nc++,author:u.name,body:a.b.slice(0,1000),created_at:new Date().toISOString()}); save(); return null; }
     case "qx_admin_set_member":{ adminOnly(); const u=db.users.find(x=>x.id===a.uid2); if(!db.groups.some(g=>g.id===a.gid)) throw new Error("no such group"); if(u){ u.group_ids=u.group_ids.filter(x=>x!==a.gid); if(a.v) u.group_ids.push(a.gid); } clean(); save(); return null; }
     case "qx_admin_delete_user":{ const u=adminOnly(); if(a.uid2===u.id) throw new Error("you cannot remove yourself"); db.users=db.users.filter(x=>x.id!==a.uid2); Object.keys(db.sessions).forEach(t=>{ if(db.sessions[t]===a.uid2) delete db.sessions[t]; }); clean(); save(); return null; }
@@ -202,11 +216,14 @@ function demoRpc(fn, a){
     case "qx_admin_cards_reset":{ adminOnly(); db.cards=(a.items||[]).map((e,i)=>({id:db.ncd++,pos:(i+1)*10,title:(e.title||"Untitled").slice(0,120),body:(e.body||"").slice(0,20000)})); save(); return null; }
     case "qx_admin_note_save":{ adminOnly(); if(!PERSONAS[a.r]) throw new Error("bad character"); db.notes[a.r]=(a.bdy||"").slice(0,20000); save(); return null; }
     case "qx_admin_texts_save":{ adminOnly(); Object.entries(a.items||{}).forEach(([k,v])=>{ if(!/^(intro:groups|(blurb|duties|tip|spots):(herald|witch|archivist|gatekeeper|builder|feast|portal)|[th]:[0-9a-f]{8}|card:[a-z]+:[0-9a-z]{1,12})$/.test(k)) throw new Error("bad text key"); if(!String(v||"").trim()) delete db.texts[k]; else db.texts[k]=String(v).slice(0,4000); }); save(); return null; }
+    case "qx_admin_trusted_set":{ adminOnly(); db.trusted=[...new Set(String(a.names||"").split(/[\n,]+/).map(x=>x.trim().toLowerCase().slice(0,40)).filter(Boolean))]; db.newro=!!a.new_ro;
+      db.users.forEach(x=>{ if(!x.is_admin&&db.trusted.includes(x.name.toLowerCase())){ x.verified=true; x.needs_verify=false; x.read_only=false; } }); save(); return null; }
+    case "qx_admin_set_access":{ const u=adminOnly(); if(a.uid2===u.id) throw new Error("you cannot limit yourself"); const x=db.users.find(v=>v.id===a.uid2); if(x&&!x.is_admin){ x.needs_verify=a.mode==="block"; x.read_only=a.mode==="readonly"; if(a.mode==="verified") x.verified=true; else if(a.mode) x.verified=false; } save(); return null; }
     case "qx_admin_verify_request":{ const u=adminOnly(); if(a.uid2===u.id) throw new Error("you cannot verify yourself"); const x=db.users.find(v=>v.id===a.uid2); if(x&&!x.is_admin){ x.needs_verify=a.v!==false; if(x.needs_verify) x.verified=false; } save(); return null; }
-    case "qx_verify":{ const x=db.users.find(v=>v.id===db.sessions[a.k]); if(!x) throw new Error("bad session"); if(!x.needs_verify) return {ok:true};
+    case "qx_verify":{ const x=db.users.find(v=>v.id===db.sessions[a.k]); if(!x) throw new Error("bad session"); if(!x.needs_verify&&!x.read_only) return {ok:true};
       if(x.locked>Date.now()) return {error:"too many tries. Wait a few minutes"};
       if(String(a.phone||"").replace(/\D/g,"").slice(-10)!=="5551234567"){ x.fails++; if(x.fails>=5){x.fails=0;x.locked=Date.now()+600000;} save(); return {error:"wrong phone number"}; }
-      x.needs_verify=false; x.verified=true; x.fails=0; save(); return {ok:true}; }
+      x.needs_verify=false; x.read_only=false; x.verified=true; x.fails=0; save(); return {ok:true}; }
     case "qx_guest_add":{ const u=me(); mayEdit(u,a.gid); const n=(a.nm||"").trim().slice(0,40); if(n.length<2) throw new Error("name must be at least 2 characters");
       if(db.guests.filter(x=>x.group_id===a.gid).length>=12) throw new Error("that group is full of guests"); const id=db.ngs++; db.guests.push({id:id,group_id:a.gid,name:n,added_by:u.id}); save(); return id; }
     case "qx_guest_remove":{ const u=me(); const x=db.guests.find(g=>g.id===a.gst); if(!x) return null; mayEdit(u,x.group_id); db.guests=db.guests.filter(g=>g.id!==a.gst); save(); return null; }
@@ -309,7 +326,7 @@ const TIPS = [
   ["#ex","Download everything friends have entered as one file to give to Claude."],
   ["#cp","Copy the same data to your clipboard."],
   ["[data-m]","Add this person to the group, or remove them. A check mark means they are in."],
-  ["[data-vf]","Ask this person to enter your phone number the next time they open the page. Use it for names you do not recognise."],
+  ["[data-ac]","Limit this account until the person enters your phone number: read-only (can look, cannot change) or blocked (sees nothing). Mark verified if you know them yourself. Use the others for names you do not recognise."],
   ["[data-rp]","Set a new PIN for someone who forgot theirs, then tell them."],
   ["[data-rm]","Delete this person's account."],
   ["[data-g]","Set which character this group plays."],
@@ -359,13 +376,15 @@ function render(){
   $("#app").innerHTML = `<div class="top"><div>${header()}</div><div class="mem">Hi, <b>${esc(S.me.name)}</b>${adm?' <span class="pill">admin</span>':''} <button class="lnk" id="lo">Log out</button>${adm?`<br><button class="alt" id="editmode" style="margin-top:6px;padding:4px 12px">${editMode?'Done editing':'&#9998; Edit this page'}</button>`:''}</div></div>
     <div class="warn">Secret! Frankie must not see this page. Close it if she's nearby.</div>
     <div class="tabs">${tabs.map(([id,l])=>`<button data-t="${id}" class="${tab===id?'on':''}">${l}</button>`).join("")}</div>
+    ${S.me.read_only?`<div class="card dyn" style="border-color:var(--pink)"><b>Your account is read-only for now.</b> <span class="help">You can look around, but you cannot change anything until you confirm you know Bare. Enter Bare's phone number to unlock.</span><form id="rof" class="row" style="margin-top:8px"><input class="grow" id="rop" type="tel" inputmode="tel" placeholder="Bare's phone number" autocomplete="off"><button class="go" style="margin:0" type="submit">Unlock</button><span id="ros"></span></form></div>`:''}
     ${adm&&editMode?'<div class="card dyn" style="border-color:var(--pink)"><b>Edit mode is on.</b> <span class="help">Tap any text with a dashed outline to change it. Use the button at the top of a card to hide or show it. At the bottom you can add your own card. Friends only see the result. Press Done editing when finished.</span></div>':''}
     <div id="view"></div>`;
   document.body.classList.toggle("editing",!!(adm&&editMode));
+  if($("#rof")) $("#rof").onsubmit=async ev=>{ ev.preventDefault(); const st=$("#ros"); st.className=""; st.textContent="…"; try{ const r=await rpc("qx_verify",{k:K,phone:$("#rop").value}); if(r&&r.error){ st.className="err"; st.textContent=r.error; return; } await load(); render(); }catch(e){ st.className="err"; st.textContent=e.message; } };
   if($("#editmode")) $("#editmode").onclick=()=>{ editMode=!editMode; localStorage.setItem("qx-edit",editMode?"1":"0"); render(); };
   $("#lo").onclick=()=>logout();
   document.querySelectorAll(".tabs button").forEach(b=>b.onclick=async()=>{ tab=b.dataset.t; try{ await load(); }catch(e){} render(); });
-  $("#view").className = tab==="mine" ? "wide" : "grid";
+  $("#view").className = tab==="mine" ? "wide" : tab==="bring" ? "grid two" : "grid";
   ({story:vStory,groups:vGroups,mine:vMine,board:vBoard,props:vProps,admin:vAdmin,bring:vBring})[tab]();
   bindTextEditors();
 }
@@ -610,6 +629,17 @@ function vGroups(){
 const myAns = gid => (S.answers||[]).find(a=>a.group_id===gid&&a.user_id===S.me.id)||{};
 const othersAns = gid => (S.answers||[]).filter(a=>a.group_id===gid&&a.user_id!==S.me.id);
 const labelsFor = g => g.role==="gatekeeper" ? LABELS_GATE : g.role==="herald" ? LABELS_CAFE : (PERSONAS[g.role]&&PERSONAS[g.role].house) ? LABELS_PARTY : LABELS_STOP;
+function listCard(g){
+  const kd=LIST_KIND[g.role]; if(!kd) return "";
+  const title=kd==="prop"?"Props list":kd==="serve"?"Serving supplies list":"Decoration list", noun=kd==="prop"?"prop":kd==="serve"?"supply":"decoration";
+  const items=(S.gprops||[]).filter(x=>x.group_id===g.id), fin=!!g.props_final;
+  return `<div class="card"><h2>${title} for ${esc(g.name)}</h2>
+    <p class="help">${fin?`Submitted. This list is now on the <b>Bring list</b> tab under your group's name, so everyone knows it is your group's job. You can reopen it to make changes.`:`Build your group's ${noun} list together${kd==="serve"?" (plates, utensils, napkins, and place cards that say what each dish is and any food allergy info)":""}. Anyone in the group can add to it. When it is final, press <b>Submit</b> and it goes onto the <b>Bring list</b> tab under your group's name. Run anything costly by Bare first.`}</p>
+    <ul class="dyn bl" style="margin:6px 0 10px">${items.length?items.map(x=>`<li>${esc(x.item)}${x.note?` <span class="mem">(${esc(x.note)})</span>`:''} <span class="mem">· ${esc(x.added_by||"")}</span>${fin?'':` <a href="#" data-gpr="${x.id}">remove</a>`}</li>`).join(""):`<li class="empty">No ${noun}s yet.</li>`}</ul>
+    ${fin?`<div class="row"><span class="pill">Submitted ✓</span><button class="alt" id="gpre">Reopen to edit</button><span id="gps"></span></div>`
+    :`<form class="row" id="gpf" style="flex-wrap:wrap"><input class="grow" style="min-width:160px" name="i" placeholder="For example: ${kd==="prop"?"herb bundle":kd==="serve"?"place cards with allergy info":"leafy garland"}" maxlength="120"><input class="grow" style="min-width:120px" name="n" placeholder="Note (optional)" maxlength="200"><button class="alt" type="submit">Add</button></form>
+    <div class="row" style="margin-top:8px"><button class="go" id="gpsub" style="margin:0"${items.length?'':' disabled'}>Submit our ${noun} list</button><span id="gps"></span></div>`}</div>`;
+}
 function vMine(){
   const g = myGroup();
   if(!g){ $("#view").innerHTML=`<div class="card"><h2>My group's card</h2><p>You need to be in a group first. Go to the <b>Groups</b> tab to create or join one.</p></div>`; return; }
@@ -625,7 +655,7 @@ function vMine(){
     <div class="row"><select class="grow" id="rs"><option value="">(no character yet)</option><optgroup label="On the road with Frankie">${Object.entries(PERSONAS).filter(([r,x])=>!x.house).map(([r,x])=>`<option value="${r}" ${g.role===r?'selected':''}>${esc(x.name)}</option>`).join("")}</optgroup><optgroup label="At the party house">${Object.entries(PERSONAS).filter(([r,x])=>x.house).map(([r,x])=>`<option value="${r}" ${g.role===r?'selected':''}>${esc(x.name)}</option>`).join("")}</optgroup></select>
     <button class="alt" id="rb">Choose</button><span id="s1"></span></div>`:''}</div>
   ${S.notes&&S.notes[g.role]?`<div class="card"><h2>Notes from Bare for ${esc(pe?pe.name:g.name)}</h2>${md(S.notes[g.role])}</div>`:''}
-  ${pe?`<div class="card"><h2>${esc(pe.name)}${edBtn('data-edrole="'+g.role+'"','Edit text')}</h2><p>${esc(pe.blurb)}</p><p class="help">${esc(pe.tip)}</p><p class="help"><b>Spot ideas:</b> ${esc(pe.spots)}</p></div></div>
+  ${pe?`<div class="card"><h2>${esc(pe.name)}${edBtn('data-edrole="'+g.role+'"','Edit text')}</h2><p>${esc(pe.blurb)}</p><p class="help">${esc(pe.tip)}</p><p class="help"><b>Spot ideas:</b> ${esc(pe.spots)}</p></div>${listCard(g)}</div>
   <div class="mright"><div class="card"><h2 class="dyn">${esc(g.name)}: your card</h2><p class="help">This card is just yours. Everyone in your group has their own, so you never overwrite each other. Your answers and theirs are combined on <b>Everyone's ideas</b>. If you are planning for a partner or guest, mention their name in your answers.</p><form id="f">
     <label for="name">Group name</label><input id="name" value="${esc(g.name)}">
     ${fieldsFor(g.role).map(([k,l,h,big],i,arr)=>`${(()=>{ const H=(t,x)=>`<h3 style="margin:18px 0 2px;color:var(--pink)">${t}</h3>${x?`<p class="help">${x}</p>`:''}`; const hasT=arr.some(z=>z[0]==="takeon");
@@ -635,6 +665,10 @@ function vMine(){
       return ""; })()}${k==="gift"?'<h3 style="margin:18px 0 2px;color:var(--pink)">Extras</h3>':''}<label for="${k}">${l}</label><p class="help">${h}</p>${big?`<textarea id="${k}">${esc(myAns(g.id)[k])}</textarea>`:`<input id="${k}" value="${esc(myAns(g.id)[k])}">`}`).join("")}
     <button class="go" type="submit">Save</button><span id="st"></span></form></div>
   ${othersAns(g.id).length?`<div class="card dyn"><h2>What the rest of ${esc(g.name)} wrote</h2>${othersAns(g.id).map(a=>{ const L=labelsFor(g); const fl=Object.entries(L).filter(([k])=>a[k]); return `<div class="f"><b>${esc(a.author)}</b>${fl.length?fl.map(([k,l])=>`<span><i>${l}:</i> ${esc(a[k])}</span>`).join(""):'<span class="empty">Nothing yet.</span>'}</div>`; }).join("")}</div>`:''}</div>`:`</div><div class="mright"><div class="card"><p class="empty">Choose a character above to see your group's form.</p></div></div>`}</div>`;
+  if($("#gpf")) $("#gpf").onsubmit=async ev=>{ ev.preventDefault(); const f=$("#gpf"); const r=await act("qx_gprop_add",{gid:g.id,itm:f.querySelector("[name=i]").value,nt:f.querySelector("[name=n]").value},"#gps"); if(r) render(); };
+  document.querySelectorAll("[data-gpr]").forEach(a=>a.onclick=async ev=>{ ev.preventDefault(); await act("qx_gprop_remove",{pid:+a.dataset.gpr},"#gps"); render(); });
+  if($("#gpsub")) $("#gpsub").onclick=async()=>{ if(confirm("Submit this list? It will appear on the Bring list tab under your group's name.")){ const r=await act("qx_gprops_submit",{gid:g.id},"#gps"); if(r!==undefined) render(); } };
+  if($("#gpre")) $("#gpre").onclick=async()=>{ await act("qx_gprops_reopen",{gid:g.id},"#gps"); render(); };
   if($("#ga")) $("#ga").onsubmit=async ev=>{ ev.preventDefault(); const r=await act("qx_guest_add",{gid:g.id,nm:$("#ganame").value},"#gas"); if(r) render(); };
   document.querySelectorAll("[data-gr]").forEach(a=>a.onclick=async ev=>{ ev.preventDefault(); await act("qx_guest_remove",{gst:+a.dataset.gr},"#gas"); render(); });
   if($("#gsel")) $("#gsel").onchange=()=>{ curGid=+$("#gsel").value; render(); };
@@ -664,17 +698,22 @@ function vBoard(){
 }
 
 function vBring(){
-  const kinds=[["food","Food and drinks","What are you bringing to eat or drink? Finger foods and brunchy drinks, with non-alcoholic options. No honey cakes or tea."],["prop","Props and decorations","What are you making, bringing or lending? Handmade is perfect. Run anything costly by Bare first."]];
+  const kinds=[["food","Food and drinks","What are you bringing to eat or drink? Finger foods and brunchy drinks, with non-alcoholic options. No honey cakes or tea.",false],["serve","Serving supplies and labels","Plates, utensils, napkins, and place cards that say what each dish is and any food allergy info (nuts, gluten, dairy, vegan). The Feast Keepers organize these.",false],["prop","Props","Things people hold or use in the quest and scenes: the padlock, a leaf-print sash, potion bottles, a key. Handmade is perfect. Run anything costly by Bare first.",true],["decor","Decorations","Things that dress the house: leafy plants, garlands, fairy lights, banners, table runners, a photo backdrop. Run anything costly by Bare first.",true]];
   const items=S.bring||[];
-  $("#view").innerHTML = `<div class="card full"><h2>What is everyone bringing?</h2><p class="help">Add what you plan to bring so we do not end up with five of the same thing. Everyone can see these lists. You can remove your own items any time.</p></div>`
-  + kinds.map(([kd,title,help])=>{ const L=items.filter(x=>x.kind===kd);
-    return `<div class="card"><h2>${title}</h2><p class="help">${help}</p>
-      <ul class="dyn" style="margin:6px 0 10px;padding-left:20px">${L.length?L.map(x=>`<li>${esc(x.item)}${x.note?` <span class="mem">(${esc(x.note)})</span>`:''} <span class="mem">· ${esc(x.who)}</span>${(x.user_id===S.me.id||S.me.is_admin)?` <a href="#" data-bd="${x.id}">remove</a>`:''}</li>`).join(""):'<li class="empty">Nothing yet. Be the first!</li>'}</ul>
-      <form class="row" data-bf="${kd}"><input class="grow" name="i" placeholder="${kd==="food"?"For example: lemon tarts":"For example: leafy garland"}" maxlength="120"><input class="grow" name="n" placeholder="Note (optional)" maxlength="200"><button class="go" style="margin:0" type="submit">Add</button><span class="bs"></span></form></div>`; }).join("");
-  document.querySelectorAll("[data-bf]").forEach(f=>f.onsubmit=async ev=>{ ev.preventDefault(); const r=await act("qx_bring_add",{kd:f.dataset.bf,itm:f.querySelector("[name=i]").value,nt:f.querySelector("[name=n]").value},'[data-bf="'+f.dataset.bf+'"] .bs'); if(r) render(); });
+  const itemLi=x=>`<li>${esc(x.item)}${x.note?` <span class="mem">(${esc(x.note)})</span>`:''} <span class="mem">· ${esc(x.who)}</span>${((x.user_id===S.me.id&&!x.group_id)||S.me.is_admin)?` <a href="#" data-bd="${x.id}">remove</a>`:''}</li>`;
+  const placeName=r=>r==="general"?"Everyone / the whole party":(PERSONAS[r]?PERSONAS[r].name:"Not sorted yet");
+  const order=[...Object.keys(PERSONAS),"general",""];
+  const listFor=(kd,sorted)=>{ const L=items.filter(x=>x.kind===kd); if(!L.length) return '<ul class="dyn bl" style="margin:6px 0 12px"><li class="empty">Nothing yet. Be the first!</li></ul>';
+    if(!sorted) return `<ul class="dyn bl" style="margin:6px 0 12px">${L.map(itemLi).join("")}</ul>`;
+    return order.map(r=>{ const g=L.filter(x=>(x.place||"")===r); return g.length?`<h3 style="margin:12px 0 0;font-size:15px;color:var(--pink)">${esc(placeName(r))}</h3><ul class="dyn bl" style="margin:2px 0 6px">${g.map(itemLi).join("")}</ul>`:''; }).join(""); };
+  const placeSel=`<select name="p" style="min-width:150px"><option value="">Which group is it for?</option>${Object.entries(PERSONAS).map(([r,x])=>`<option value="${r}">${esc(x.name)}</option>`).join("")}<option value="general">Everyone / the whole party</option></select>`;
+  $("#view").innerHTML = `<div class="card full"><h2>What is everyone bringing?</h2><p class="help">Add what you plan to bring so we do not end up with five of the same thing. Everyone can see these lists. Props and decorations are sorted by the group they are for. You can remove your own items any time.</p></div>`
+  + kinds.map(([kd,title,help,sorted])=>
+    `<div class="card"><h2>${title}</h2><p class="help">${help}</p>${listFor(kd,sorted)}
+      <form class="row" data-bf="${kd}" style="flex-wrap:wrap"><input class="grow" style="min-width:180px" name="i" placeholder="${kd==="food"?"For example: lemon tarts":kd==="serve"?"For example: paper plates":kd==="prop"?"For example: dial padlock":"For example: leafy garland"}" maxlength="120"><input class="grow" style="min-width:140px" name="n" placeholder="Note (optional)" maxlength="200">${sorted?placeSel:''}<button class="go" style="margin:0" type="submit">Add</button><span class="bs"></span></form></div>`).join("");
+  document.querySelectorAll("[data-bf]").forEach(f=>f.onsubmit=async ev=>{ ev.preventDefault(); const pe=f.querySelector("[name=p]"); const r=await act("qx_bring_add",{kd:f.dataset.bf,itm:f.querySelector("[name=i]").value,nt:f.querySelector("[name=n]").value,pl:pe?pe.value:null},'[data-bf="'+f.dataset.bf+'"] .bs'); if(r) render(); });
   document.querySelectorAll("[data-bd]").forEach(a=>a.onclick=async ev=>{ ev.preventDefault(); await act("qx_bring_remove",{bid:+a.dataset.bd}); render(); });
 }
-
 
 const PROPS = [
   ["The quest: starting out", [
@@ -742,12 +781,16 @@ function vProps(){
 function vAdmin(){
   const people = S.users.map(u=>{ const mine=S.groups.filter(g=>u.group_ids.includes(g.id));
     return `<div class="f" style="border-top:1px solid var(--line,#ffffff22);padding-top:8px"><div class="row"><span class="grow"><b>${esc(u.name)}</b>${u.id===S.me.id?' <span class="pill">you</span>':''}<br><span class="mem">${mine.length?esc(mine.map(g=>g.name).join(", ")):'not in a group yet'}</span></span>
-      ${u.id===S.me.id?'':(u.needs_verify?'<span class="pill">waiting for phone number</span><button class="alt" data-vf="'+u.id+':0">Cancel check</button>':(u.verified?'<span class="pill">verified ✓</span>':'')+'<button class="alt" data-vf="'+u.id+':1">'+(u.verified?'Verify again':'Verify')+'</button>')}
+      ${u.id===S.me.id?'':((u.needs_verify||u.read_only)?'<span class="pill">'+(u.needs_verify?'blocked until verified':'read-only until verified')+'</span><button class="alt" data-ac="'+u.id+':verified">Mark verified</button><button class="alt" data-ac="'+u.id+':">Remove limit</button>':(u.verified?'<span class="pill">verified ✓</span>':'<button class="alt" data-ac="'+u.id+':verified">Mark verified</button>')+'<button class="alt" data-ac="'+u.id+':readonly">Read-only until verified</button><button class="alt" data-ac="'+u.id+':block">Block until verified</button>')}
       <button class="alt" data-rp="${u.id}">Reset PIN</button>${u.id===S.me.id?'':`<button class="alt" data-rm="${u.id}">Remove</button>`}</div>
       <details style="margin-top:4px"><summary class="mem" style="cursor:pointer">Change ${esc(u.name)}'s groups</summary><div style="margin-top:6px">${S.groups.map(g=>`<button class="alt" style="padding:3px 8px;font-size:13px;margin:2px 4px 2px 0;${u.group_ids.includes(g.id)?'':'opacity:.45'}" data-m="${u.id}:${g.id}:${u.group_ids.includes(g.id)?0:1}">${u.group_ids.includes(g.id)?'✓ ':''}${esc(g.name)}</button>`).join("")}</div></details></div>`; }).join("");
   $("#view").innerHTML = `
   <div class="card full"><h2>Admin</h2><p class="help">Four things live here: <b>People</b> (who has joined), <b>Notes for each group</b> (tips only that group sees), <b>Export</b> (the finished plan to give Claude), and <b>Advanced</b> (rarely needed). You edit the story text on the other tabs with the <b>✎ Edit</b> buttons.</p></div>
-  <div class="card"><h2>1. People</h2><p class="help">Everyone who has joined. <b>Verify</b> if you do not recognise someone: the next time they open the page it asks for your phone number before showing anything. <b>Reset PIN</b> if someone forgets theirs (you tell them the new one). <b>Remove</b> deletes their account.</p>${people}<span id="s1"></span></div>
+  <div class="card"><h2>1. People</h2><p class="help">Everyone who has joined. <b>Read-only until verified</b> if you do not recognise someone: they can look around but cannot change anything until they enter your phone number. <b>Mark verified</b> is for when you have checked someone yourself, without the phone number. <b>Block until verified</b> is stricter: the next time they open the page it asks for your phone number before showing anything. <b>Reset PIN</b> if someone forgets theirs (you tell them the new one). <b>Remove</b> deletes their account.</p>${people}<span id="s1"></span></div>
+  <div class="card"><h2>Trusted names</h2><p class="help">Names you already know. Anyone who signs up with one of these names is marked verified automatically (and anyone already signed up with one is marked now). One name per line.</p>
+    <textarea id="trl" style="min-height:120px">${esc((S.trusted||[]).map(n=>n.charAt(0).toUpperCase()+n.slice(1)).join("\n"))}</textarea>
+    <label style="display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:10px 0"><input type="checkbox" id="nro" style="width:auto;margin-top:5px" ${S.new_readonly?'checked':''}><span>New accounts whose name is not on this list start <b>read-only until verified</b></span></label>
+    <div class="row"><button class="alt" id="trs">Save list</button><span id="trst"></span></div></div>
   <div class="card"><h2>2. Notes for each group</h2><p class="help">Ideas, tips and instructions that only members of that character's group can see (plus you). Open a character, type, then Save. Same formatting as the story cards.</p>${Object.entries(PERSONAS).map(([r,x])=>`<details style="margin:6px 0"><summary style="cursor:pointer"><b>${esc(x.name)}</b>${(S.notes||{})[r]?' <span class="pill">has notes</span>':''}</summary><textarea id="n_${r}" style="min-height:130px;margin-top:6px">${esc((S.notes||{})[r]||"")}</textarea><div class="row"><button class="alt" data-ns="${r}">Save notes</button><span id="ns_${r}"></span></div></details>`).join("")}</div>
   <div class="card"><h2>3. Export the plan</h2><p class="help">Downloads everything friends have entered as one file (story.json). Do this when planning is done, then hand it to Claude to build the final quest.</p>
     <button class="go" id="ex">Download story.json</button> <button class="alt" id="cp">Copy JSON</button><span id="es"></span></div>
@@ -760,7 +803,8 @@ function vAdmin(){
   $("#cp").onclick=async()=>{ try{ await navigator.clipboard.writeText(await get()); $("#es").className="ok"; $("#es").textContent="Copied ✓"; }catch(e){ $("#es").className="err"; $("#es").textContent=e.message; } };
   document.querySelectorAll("[data-m]").forEach(b=>b.onclick=async()=>{ const [u,g,v]=b.dataset.m.split(":"); await act("qx_admin_set_member",{uid2:+u,gid:+g,v:v==="1"},"#s1"); render(); });
   const nameOf=id=>(S.users.find(u=>u.id===id)||{}).name;
-  document.querySelectorAll("[data-vf]").forEach(b=>b.onclick=async()=>{ const [i,v]=b.dataset.vf.split(":"); await act("qx_admin_verify_request",{uid2:+i,v:v==="1"},"#s1"); render(); });
+  if($("#trs")) $("#trs").onclick=async()=>{ const ok=await act("qx_admin_trusted_set",{names:$("#trl").value,new_ro:$("#nro").checked},"#trst"); if(ok!==undefined) render(); };
+  document.querySelectorAll("[data-ac]").forEach(b=>b.onclick=async()=>{ const [i,m]=b.dataset.ac.split(":"); await act("qx_admin_set_access",{uid2:+i,mode:m},"#s1"); render(); });
   document.querySelectorAll("[data-rp]").forEach(b=>b.onclick=async()=>{ const id=+b.dataset.rp; const pin=prompt("New PIN for "+nameOf(id)+" (4 to 8 digits). Tell them what it is."); if(pin){ await act("qx_admin_reset_pin",{uid2:id,newpin:pin},"#s1"); } });
   document.querySelectorAll("[data-rm]").forEach(b=>b.onclick=async()=>{ const id=+b.dataset.rm; if(confirm("Remove "+nameOf(id)+"? Their account is deleted and they are logged out.")){ await act("qx_admin_delete_user",{uid2:id},"#s1"); render(); } });
   document.querySelectorAll("[data-g]").forEach(s=>s.onchange=async()=>{ await act("qx_claim_role",{gid:+s.dataset.g,r:s.value||null},"#s2"); render(); });
