@@ -89,8 +89,7 @@ const PERSONAS = {
 };
 const ROLES = Object.fromEntries(Object.entries(PERSONAS).map(([k,v])=>[k,v.name]));
 const FIELDS = [
-  ["relationship","How do you know Frankie?","One short line, for example: 'college roommate' or 'my sister'.",false],
-  ["memory","A memory you share with her","Your own favorite moment. We'll build the clue around it.",true],
+  ["memory","A memory to build it around (optional)","A moment you share with her that the clue can use.",true],
   ["stop_name","Your spot in Mesa","Easy to reach from Hodgepodge Cafe. A cafe, shop, park, mural or place you two love.",false],
   ["stop_address","Address","So she can find it.",false],
   ["clue","Your clue","What Ghost-Bare tells her to lead her to you. Short, silly, solvable in a couple of minutes.",true],
@@ -100,8 +99,7 @@ const FIELDS = [
   ["notes","Anything else","Props, timing, questions.",true],
 ];
 const FIELDS_CAFE = [
-  ["relationship","How do you know Frankie?","One short line, for example: 'college roommate' or 'my sister'.",false],
-  ["memory","A memory you share with her","It can shape how you greet her.",true],
+  ["memory","A memory to build it around (optional)","It can shape how you greet her.",true],
   ["clue","Your cover story","How you 'run into' her at the cafe and take Bare's place.",true],
   ["token_word","How you hand over the QR puzzle","Bare gives you the puzzle outside. How do you present it? A little mystery, not frustrating.",true],
   ["hint","Ideas for the puzzle","For example a scrambled QR code or a riddle. Bare makes the real one.",true],
@@ -109,7 +107,6 @@ const FIELDS_CAFE = [
   ["notes","Anything else","Can you drive? What car, and how many people fit? Timing, props.",true],
 ];
 const FIELDS_PARTY = [
-  ["relationship","How do you know Frankie?","One short line, for example: 'college roommate' or 'my sister'.",false],
   ["clue","What you'll take on","What your group will do. Be specific.",true],
   ["token_word","What you need","Supplies, budget, help, a time to meet, house access.",true],
   ["hint","Theme ideas","Leafy, mossy, plum and woodland green. No roses or flowers.",true],
@@ -118,8 +115,7 @@ const FIELDS_PARTY = [
   ["notes","Anything else","Timing, availability, questions.",true],
 ];
 const FIELDS_GATE = [
-  ["relationship","How do you know Frankie?","One short line, for example: 'college roommate' or 'my sister'.",false],
-  ["memory","A memory you share with her","Could shape the riddle.",true],
+  ["memory","A memory to build it around (optional)","Could shape the riddle.",true],
   ["clue","Your riddle","The riddle or puzzle whose answer is the padlock's code. A number that means something to her.",true],
   ["token_word","How she earns the Key","What she does at the door. Bare gives you the Key token card to hand over.",true],
   ["hint","A hint if she's stuck","For example: 'Have you tried spinning the dials?'",true],
@@ -127,10 +123,10 @@ const FIELDS_GATE = [
   ["notes","Anything else","Props, timing, questions.",true],
 ];
 const fieldsFor = role => role==="gatekeeper" ? FIELDS_GATE : role==="herald" ? FIELDS_CAFE : (PERSONAS[role]&&PERSONAS[role].house) ? FIELDS_PARTY : FIELDS;
-const LABELS_CAFE = {relationship:"Knows Frankie as",memory:"Memory",clue:"Cover story",token_word:"How they hand over the QR puzzle",hint:"QR puzzle ideas",gift:"Planning to give",notes:"Notes"};
-const LABELS_PARTY = {relationship:"Knows Frankie as",clue:"What they'll take on",token_word:"What they need",hint:"Theme ideas",memory:"Memory",gift:"Planning to give",notes:"Notes"};
-const LABELS_GATE = {relationship:"Knows Frankie as",memory:"Memory",clue:"Riddle",token_word:"How she earns the Key",hint:"Hint",gift:"Planning to give",notes:"Notes"};
-const LABELS_STOP = {relationship:"Knows Frankie as",memory:"Memory",stop_name:"Mesa spot",stop_address:"Address",clue:"Clue",token_word:"How she earns the token",hint:"Hint",gift:"Planning to give",notes:"Notes"};
+const LABELS_CAFE = {memory:"Memory",clue:"Cover story",token_word:"How they hand over the QR puzzle",hint:"QR puzzle ideas",gift:"Planning to give",notes:"Notes"};
+const LABELS_PARTY = {clue:"What they'll take on",token_word:"What they need",hint:"Theme ideas",memory:"Memory",gift:"Planning to give",notes:"Notes"};
+const LABELS_GATE = {memory:"Memory",clue:"Riddle",token_word:"How she earns the Key",hint:"Hint",gift:"Planning to give",notes:"Notes"};
+const LABELS_STOP = {memory:"Memory",stop_name:"Mesa spot",stop_address:"Address",clue:"Clue",token_word:"How she earns the token",hint:"Hint",gift:"Planning to give",notes:"Notes"};
 
 /* ---- backend: Supabase RPC, or a local demo ---- */
 const demo = !CONFIG.url;
@@ -522,7 +518,7 @@ function vMine(){
   ${pe?`<div class="card"><h2>${esc(pe.name)}${edBtn('data-edrole="'+g.role+'"','Edit text')}</h2><p>${esc(pe.blurb)}</p><p class="help">${esc(pe.tip)}</p><p class="help"><b>Spot ideas:</b> ${esc(pe.spots)}</p></div>
   <div class="card"><h2>${esc(g.name)}</h2><form id="f">
     <label for="name">Group name</label><input id="name" value="${esc(g.name)}">
-    ${fieldsFor(g.role).map(([k,l,h,big],i,arr)=>`${k==="relationship"?'<h3 style="margin:14px 0 2px;color:var(--pink)">About you (the real you)</h3><p class="help">These questions are about you and your real history with Frankie, not the character.</p>':''}${k===arr.find(x=>x[0]==="stop_name"||x[0]==="clue")[0]?'<h3 style="margin:18px 0 2px;color:var(--pink)">Your part in the quest (the character)</h3><p class="help">This is what the quest will use. Write it as the character, in the story.</p>':''}${k==="gift"?'<h3 style="margin:18px 0 2px;color:var(--pink)">Extras</h3>':''}<label for="${k}">${l}</label><p class="help">${h}</p>${big?`<textarea id="${k}">${esc(g[k])}</textarea>`:`<input id="${k}" value="${esc(g[k])}">`}`).join("")}
+    ${fieldsFor(g.role).map(([k,l,h,big],i,arr)=>`${i===0?'<h3 style="margin:14px 0 2px;color:var(--pink)">What you will do in the quest</h3><p class="help">Write it as the character, in the story. This is what the quest will use.</p>':''}${k==="gift"?'<h3 style="margin:18px 0 2px;color:var(--pink)">Extras</h3>':''}<label for="${k}">${l}</label><p class="help">${h}</p>${big?`<textarea id="${k}">${esc(g[k])}</textarea>`:`<input id="${k}" value="${esc(g[k])}">`}`).join("")}
     <button class="go" type="submit">Save</button><span id="st"></span></form></div>`:`<div class="card"><p class="empty">Choose a character above to see your group's form.</p></div>`}`;
   if($("#ga")) $("#ga").onsubmit=async ev=>{ ev.preventDefault(); const r=await act("qx_guest_add",{gid:g.id,nm:$("#ganame").value},"#gas"); if(r) render(); };
   document.querySelectorAll("[data-gr]").forEach(a=>a.onclick=async ev=>{ ev.preventDefault(); await act("qx_guest_remove",{gst:+a.dataset.gr},"#gas"); render(); });
