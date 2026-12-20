@@ -94,7 +94,7 @@ const PERSONAS = {
   archivist:{name:"The Archivists", one:"Archivist", blurb:"Keepers of stories and memories. A clue stop built from a real memory with Frankie.", tip:"Clue ideas: a riddle from a memory only you two share, a quote, a 'page' from a story about the two of you.", spots:"A bookstore, library, art spot, mural or museum"},
   gatekeeper:{name:"The Gatekeepers", one:"Gatekeeper", house:true, blurb:"They guard the Gate, which is the side door into the backyard at her parents' house. A dial padlock puzzle (a nod to the California gate) earns her the final token.", tip:"Clue ideas: a number-dial padlock whose code is the answer to a riddle, a secret password, a last test before the Gate opens.", spots:"Anywhere: you guard the side door at the party house"},
   builder:{name:"The Court Builders", one:"Court Builder", house:true, blurb:"Set up and decorate the house so it feels like the Court of Lynda: big leafy plants, moss, mushrooms, candles, fairy lights, plum and moss colors.", tip:"Ideas: a leafy entryway, moss and plant corners, plum and green lighting, a leafy frame around the side door into the backyard (the Gate), a welcome sign, a photo spot.", spots:"Anywhere: you help at the party house"},
-  feast:{name:"The Feast Keepers", one:"Feast Keeper", house:true, blurb:"Run the potluck. Coordinate who brings what, plan a themed menu of finger foods and brunchy drinks, and keep the table organized and labeled.", tip:"Plan: finger foods like macarons, cookies, tarts and pastries, plus brunchy drinks like mojitos and mimosas with non-alcoholic versions too. Ideas for theme: green and plum colors, 'potion' labels on the drinks, mushroom or leaf-shaped treats. Skip honey cakes and tea (Frankie is not a fan). Collect dietary needs.", spots:"Anywhere: you help at the party house"},
+  feast:{name:"The Feast Keepers", one:"Feast Keeper", house:true, blurb:"Run the potluck. Coordinate who brings what, plan a themed menu (finger foods and pastries to start, comfort foods later) plus brunchy drinks, and keep the table organized and labeled.", tip:"Plan: finger foods and pastries to start (macarons, cookies, tarts), then comfort foods later (Bare is making a stew or chili), plus brunchy drinks like mojitos and mimosas with non-alcoholic versions too. Ideas for theme: green and plum colors, 'potion' labels on the drinks, mushroom or leaf-shaped treats. Collect dietary needs.", spots:"Anywhere: you help at the party house"},
   portal:{name:"The Portal Crew", one:"Portal Crew", house:true, blurb:"Coordinate the big scene: when Frankie opens the Gate with the tokens, everyone comes out of hiding and she steps through into the Court of Lynda.", tip:"Ideas: hiding spots, cues for when to appear, dressing the side door into the backyard as the Gate, lighting and music changes, a countdown, who is the first face she sees, photos or video of the moment.", spots:"Anywhere: you help at the party house"},
 };
 const ROLES = Object.fromEntries(Object.entries(PERSONAS).map(([k,v])=>[k,v.name]));
@@ -193,7 +193,7 @@ function demoRpc(fn, a){
       let r=db.answers.find(x=>x.group_id===a.gid&&x.user_id===u.id); if(!r){ r={id:db.naa++,group_id:a.gid,user_id:u.id}; db.answers.push(r); }
       ["takeon","needs","stop_name","stop_address","clue","token_word","hint","gift","notes"].forEach(k=>r[k]=String((a.p||{})[k]||"").slice(0,4000)); save(); return null; }
     case "qx_bring_add":{ const u=me(); if(!["food","prop","decor","serve"].includes(a.kd)) throw new Error("bad list"); const i=(a.itm||"").trim().slice(0,120); if(i.length<2) throw new Error("type what you are bringing");
-      if(db.bring.filter(x=>x.user_id===u.id).length>=40) throw new Error("that is plenty. Remove one first"); if(a.pl&&!PERSONAS[a.pl]&&a.pl!=="general") throw new Error("bad group"); const id=db.nbr++; db.bring.push({id:id,user_id:u.id,kind:a.kd,item:i,note:(a.nt||"").trim().slice(0,200)||null,place:a.pl||null}); save(); return id; }
+      if(db.bring.filter(x=>x.user_id===u.id).length>=40) throw new Error("that is plenty. Remove one first"); if(a.pl&&!PERSONAS[a.pl]&&a.pl!=="general") throw new Error("bad group"); const nrm=z=>String(z||"").trim().toLowerCase(); if(db.bring.some(b=>b.group_id&&b.kind===a.kd&&nrm(b.item)===nrm(i)&&u.group_ids.includes(b.group_id))) throw new Error("your group already has that on its list"); const id=db.nbr++; db.bring.push({id:id,user_id:u.id,kind:a.kd,item:i,note:(a.nt||"").trim().slice(0,200)||null,place:a.pl||null}); save(); return id; }
     case "qx_bring_remove":{ const u=me(); db.bring=db.bring.filter(x=>!(x.id===a.bid&&((x.user_id===u.id&&!x.group_id)||u.is_admin))); save(); return null; }
     case "qx_gprop_add":{ const u=me(); mayEdit(u,a.gid); const g=db.groups.find(x=>x.id===a.gid); if(!g) throw new Error("no such group"); if(!LIST_KIND[g.role]) throw new Error("this group does not have a list");
       if(g.props_final) throw new Error("the list was submitted. Reopen it to add more"); const i=(a.itm||"").trim().slice(0,120); if(i.length<2) throw new Error("type what it is");
@@ -201,7 +201,9 @@ function demoRpc(fn, a){
     case "qx_gprop_remove":{ const u=me(); const x=db.gprops.find(v=>v.id===a.pid); if(!x) return null; mayEdit(u,x.group_id); if((db.groups.find(g=>g.id===x.group_id)||{}).props_final) throw new Error("the list was submitted. Reopen it to change it"); db.gprops=db.gprops.filter(v=>v.id!==a.pid); save(); return null; }
     case "qx_gprops_submit":{ const u=me(); mayEdit(u,a.gid); const g=db.groups.find(x=>x.id===a.gid); if(!g) throw new Error("no such group"); if(!LIST_KIND[g.role]) throw new Error("this group does not have a list");
       const L=db.gprops.filter(x=>x.group_id===a.gid); if(!L.length) throw new Error("add at least one item first"); db.bring=db.bring.filter(x=>x.group_id!==a.gid);
-      L.forEach(x=>db.bring.push({id:db.nbr++,user_id:u.id,kind:LIST_KIND[g.role],item:x.item,note:x.note,place:g.role,group_id:a.gid})); g.props_final=true; save(); return null; }
+      const nrm=z=>String(z||"").trim().toLowerCase(), names=L.map(x=>nrm(x.item)), mem=db.users.filter(v=>v.group_ids.includes(a.gid)).map(v=>v.id), kd=LIST_KIND[g.role], before=db.bring.length;
+      db.bring=db.bring.filter(b=>!(!b.group_id&&b.kind===kd&&mem.includes(b.user_id)&&names.includes(nrm(b.item)))); const merged=before-db.bring.length;
+      L.forEach(x=>db.bring.push({id:db.nbr++,user_id:u.id,kind:kd,item:x.item,note:x.note,place:g.role,group_id:a.gid})); g.props_final=true; save(); return merged; }
     case "qx_gprops_reopen":{ const u=me(); mayEdit(u,a.gid); db.bring=db.bring.filter(x=>x.group_id!==a.gid); const g=db.groups.find(x=>x.id===a.gid); if(g) g.props_final=false; save(); return null; }
     case "qx_comment_add":{ const u=me(); if(!(a.b||"").trim()) return null; db.comments.push({id:db.nc++,author:u.name,body:a.b.slice(0,1000),created_at:new Date().toISOString()}); save(); return null; }
     case "qx_admin_set_member":{ adminOnly(); const u=db.users.find(x=>x.id===a.uid2); if(!db.groups.some(g=>g.id===a.gid)) throw new Error("no such group"); if(u){ u.group_ids=u.group_ids.filter(x=>x!==a.gid); if(a.v) u.group_ids.push(a.gid); } clean(); save(); return null; }
@@ -296,10 +298,11 @@ const myGroup = () => { const mg=myGroups(); return mg.find(g=>g.id===curGid) ||
 const TIPS = [
   ["[data-t=story]","The setup, the theme, what we need and how the day goes."],
   ["[data-t=groups]","Join the group for the character you want to play. You can join more than one."],
-  ["[data-t=mine]","Your group's planning page: Bare's notes for you, your members, and the form everyone in your group fills in."],
-  ["[data-t=board]","See what every group has planned so far, and leave comments."],
+  ["[data-t=mine]","Your group's page: Bare's notes, your members, your own card to fill in, what the rest of your group wrote, and your group's list if it has one."],
+  ["[data-t=board]","Every group's plans, with everyone's answers combined and named. You can leave comments."],
+  ["[data-t=bring]","Food, props, decorations and serving supplies: add what you are bringing so nothing is doubled up."],
   ["[data-t=props]","Admin only: a checklist of everything we need for the quest and the party."],
-  ["[data-t=admin]","Admin only: export the story, manage people and groups, and write notes for each group."],
+  ["[data-t=admin]","Admin only: people and verification, trusted names, notes for each group, export, and group fixes."],
   ["#lo","Log out on this device. Log back in with your name and PIN."],
   ["[data-j]","Add yourself to this group. You will then see its notes and planning form."],
   ["[data-lv]","Leave this group. You can rejoin later."],
@@ -309,9 +312,29 @@ const TIPS = [
   ["#gsel","You are in more than one group. Pick which one to view and edit."],
   ["#rs","Choose the character this group plays."],
   ["#rb","Save the character choice."],
-  ["#f button[type=submit]","Save your group's card. Everyone in the group sees the update."],
-  ["#f input","Everyone in your group edits this same card, so coordinate with them."],
-  ["#f textarea","Everyone in your group edits this same card, so coordinate with them."],
+  ["#name","Rename your group. Everyone in it sees the new name."],
+  ["#f button[type=submit]","Save your own card. It only changes your answers, never anyone else's. Everyone's answers are combined on Everyone's ideas."],
+  ["#f input","This is your own card. Your group mates have their own, so you cannot overwrite each other."],
+  ["#f textarea","This is your own card. Your group mates have their own, so you cannot overwrite each other."],
+  ["#gpf input","Type one item, with an optional note, then press Add. Anyone in your group can add to this shared list."],
+  ["#gpf button","Add this item to your group's list."],
+  ["[data-gpr]","Remove this item from the draft list."],
+  ["#gpsub","Finish the list. It goes onto the Bring list tab under your group's name and is locked until you reopen it."],
+  ["#gpre","Take the list back off the Bring list so you can change it."],
+  ["[data-bf] input","Type what you are bringing, and an optional note."],
+  ["[data-bf] select","Which group is this for? It is sorted under that group."],
+  ["[data-bf] button","Add this to the list. Everyone can see who is bringing what."],
+  ["[data-bd]","Remove one of your own items."],
+  ["#rop","Enter Bare's phone number to unlock your account."],
+  ["#rof button","Unlock editing once you have entered the number."],
+  ["#editmode","Admin: turn on edit mode to change any text, hide cards, or add your own cards on this page."],
+  ["[data-hide]","Admin: hide this card from friends, or show it again."],
+  ["#addcc","Admin: add your own card at the bottom of this page."],
+  ["[data-ce]","Admin: edit this card you added."],
+  ["[data-cd]","Admin: delete this card you added."],
+  ["#trl","Names you already know, one per line. Accounts with these names are marked verified automatically."],
+  ["#trs","Save the trusted names list."],
+  ["#nro","If ticked, anyone whose name is not on the list starts read-only until they enter your phone number."],
   ["#seed","Copies the current story text into the editor, once. After that you can edit every card."],
   ["#addc","Create a new card, such as an announcement or schedule change."],
   ["#rst","Replace every card with the original text. Your edits are lost."],
@@ -330,7 +353,7 @@ const TIPS = [
   ["[data-rp]","Set a new PIN for someone who forgot theirs, then tell them."],
   ["[data-rm]","Delete this person's account."],
   ["[data-g]","Set which character this group plays."],
-  ["[data-c]","Mark this group as chosen for the final quest."],
+  ["[data-c]","Mark this group to be used in the final quest."],
   ["[data-d]","Delete this group for everyone."],
   ["[data-p]","Tick this off when you have it. Saved in this browser only."],
   ["#cg button","Create a new group."],
@@ -342,7 +365,7 @@ const TIPS = [
 function applyTips(){
   TIPS.forEach(([sel,txt])=>document.querySelectorAll(sel).forEach(el=>{ if(!el.hasAttribute("title")) el.setAttribute("title",txt); }));
 }
-const TIPNAME = {"[data-j]":"Join","[data-lv]":"Leave","#ganame":"Add a partner or guest","#ga button":"Add","[data-gr]":"remove (guest)","#gsel":"Which group","#rs":"Character","#rb":"Choose","#f button[type=submit]":"Save","#f input":"Card fields","#f textarea":"Card fields","#seed":"Start editing","#addc":"Add card","#rst":"Restore default text","[data-e]":"Edit","[data-mv]":"Up / Down","#ef #et":"Title","#ef #eb":"Text","#ef button[type=submit]":"Save","#edel":"Delete card","#ecancel":"Cancel","[data-ns]":"Save notes","#ex":"Download story.json","#cp":"Copy JSON","[data-m]":"Group buttons","[data-rp]":"Reset PIN","[data-rm]":"Remove","[data-g]":"Character list","[data-c]":"Choose","[data-d]":"Delete","[data-p]":"Checkboxes","#cg button":"Create","#jc":"Join code","#an":"Your name","#ap":"PIN","#adm":"I'm Bare","#lo":"Log out"};
+const TIPNAME = {"[data-j]":"Join","[data-lv]":"Leave","#ganame":"Add a partner or guest","#ga button":"Add","[data-gr]":"remove (guest)","#gsel":"Which group","#rs":"Character","#rb":"Choose","#f button[type=submit]":"Save","#f input":"Card fields","#f textarea":"Card fields","#seed":"Start editing","#addc":"Add card","#rst":"Restore default text","[data-e]":"Edit","[data-mv]":"Up / Down","#ef #et":"Title","#ef #eb":"Text","#ef button[type=submit]":"Save","#edel":"Delete card","#ecancel":"Cancel","[data-ns]":"Save notes","#ex":"Download story.json","#cp":"Copy JSON","[data-m]":"Group buttons","[data-rp]":"Reset PIN","[data-rm]":"Remove","[data-g]":"Character list","[data-c]":"Choose","[data-d]":"Delete","[data-p]":"Checkboxes","#cg button":"Create","#jc":"Join code","#an":"Your name","#ap":"PIN","#adm":"I'm Bare","#lo":"Log out","[data-t=bring]":"Bring list","#gpf input":"Add to your list","#gpf button":"Add","[data-gpr]":"remove (list item)","#gpsub":"Submit our list","#gpre":"Reopen to edit","[data-bf] input":"Add what you bring","[data-bf] select":"Which group","[data-bf] button":"Add","[data-bd]":"remove (your item)","#rop":"Phone number","#rof button":"Unlock","#editmode":"Edit this page","[data-hide]":"Hide this card","#addcc":"Add a card","[data-ce]":"Edit your card","[data-cd]":"Delete your card","#trl":"Trusted names","#trs":"Save list","#nro":"Read-only for new names","#name":"Group name","[data-ac]":"Verification buttons"};
 function helpItems(){
   const seen=new Set(), out=[];
   TIPS.forEach(([sel,txt])=>{ const el=document.querySelector(sel); if(!el||seen.has(txt)) return; seen.add(txt);
@@ -412,14 +435,14 @@ function defaultCards(){
     {title:"Two ways to help", body:
 "**You don't have to be part of the clues on the road.** There are two kinds of jobs:\n\n"+
 "- **On the road with Frankie:** the Herald (guide and driver) and the two clue stops (Hedge Witches and Archivists).\n"+
-"- **At the party house:** the **Gatekeepers** (guard the side door into the backyard, the Gate, with the dial padlock and give her the last token), the **Court Builders** (set up and decorate), the **Feast Keepers** (run the potluck of finger foods and brunchy drinks), and the **Portal Crew** (coordinate the big scene when she opens the Gate and everyone comes out of hiding).\n\n"+
+"- **At the party house:** the **Gatekeepers** (guard the side door into the backyard, the Gate, with the dial padlock and give her the last token), the **Court Builders** (set up and decorate), the **Feast Keepers** (run the potluck: finger foods and pastries, then comfort foods, and brunchy drinks), and the **Portal Crew** (coordinate the big scene when she opens the Gate and everyone comes out of hiding).\n\n"+
 "Pick whatever fits you. Many hands help, and the party needs just as much love as the quest.\n\n"+
 "**It's okay to be in more than one group.** For example, you could be on the road for clue stop 2, and once that's done, head over to the house, bring a dish for the potluck, and help plan the last scene."},
     {title:"The theme: the Court of Lynda", body:
 "In the Court of Lynda, everything you love is named Lynda. It is a cozy, mysterious fantasy realm of big leafy plants (think monsteras and ferns), moss, candles, mushrooms and crochet. The quest is the mortal-world trial that opens the Gate between the realms, and the party is the Court's gathering.\n\n"+
 "Frankie has two moods, and the Court has both: **witchy and mysterious** (a plum purple palette) and **woodland fairy** (a dark, earthy moss green palette). Lean into either one, or mix them.\n\n"+
 "**Skip the roses, flowers and typical fantasy symbols** (no hearts, crowns or glitter), because Frankie is not into those. Leaves, plants, moss, mushrooms, crystals and candlelight are all great.\n\n"+
-"The party will follow the theme too: storybook or woodland dress, candles and greenery, finger foods (macarons, cookies, tarts and pastries) and brunchy drinks like mojitos and mimosas, with non-alcoholic versions too. So give your character a name and a little flavor. Keep it sweet and mysterious, never creepy."},
+"The party will follow the theme too: storybook or woodland dress, candles and greenery, finger foods and pastries to start (macarons, cookies, tarts), comfort foods later (Bare is making a stew or chili), and brunchy drinks like mojitos and mimosas, with non-alcoholic versions too. So give your character a name and a little flavor. Keep it sweet and mysterious, never creepy."},
     {title:"The characters", body: bullets(Object.values(PERSONAS).map(x=>"**"+x.name+":** "+x.blurb))+"\n\nYou can be a group of friends playing one character, like \"the Hedge Witches.\" Several groups can pick the same character, and Bare will choose the final lineup."},
     {title:"What we need", body: numbered([
 "**A Herald (guide and driver).** Someone who meets us at the cafe. Text Bare when you're close. Bare will slip outside to hand you the puzzle with the QR code that starts the game. You then come in, 'run into' Frankie, take Bare's place, give her the puzzle, and drive her around to the clue stops and on to the party.",
@@ -483,7 +506,7 @@ const DUTIES = {
   archivist:["Pick a spot in Mesa that fits stories and memories (bookstore, library, mural)","Write a riddle or 'page' from a real memory the two of you share","Meet her there and give her your token when she solves it","Add a short personal note about why that memory matters"],
   gatekeeper:["Guard the side door into the backyard of the party house, which is the Gate","Set up the dial padlock and write the riddle that gives her the code","Hide with the others until she arrives, then be the guard who tests her","Hand her the Key token when it opens, so she can open the Gate","Coordinate with the Portal Crew on timing and the big scene"],
   builder:["Set up and decorate the party house in the Court of Lynda look","Plan the moss, fairy lights and LED candles","Plan the entry, a photo spot and a welcome sign","The house is open for setup 10am to noon on the day. Bare and the residents do anything possible the night before","Help clean up afterwards"],
-  feast:["Coordinate who brings what for the potluck","Plan the menu: finger foods and brunchy drinks, with non-alcoholic options","Collect dietary needs and label the dishes","Set up and keep the food table tidy during the party","Skip honey cakes and tea"],
+  feast:["Coordinate who brings what for the potluck","Plan the menu: finger foods and pastries to start, comfort foods later, and brunchy drinks with non-alcoholic options","Collect dietary needs and label the dishes","Set up and keep the food table tidy during the party"],
   portal:["Plan the big scene when she opens the Gate and everyone appears","Choose hiding spots and a cue for when everyone comes out","Dress the side door into the backyard as the Gate (leaves, lights, a sign), plus music changes","Assign someone to film the moment and someone to greet her first","Run a quick rehearsal before she arrives"]
 };
 const ORIG_P = JSON.parse(JSON.stringify(PERSONAS)), ORIG_D = JSON.parse(JSON.stringify(DUTIES));
@@ -629,6 +652,7 @@ function vGroups(){
 const myAns = gid => (S.answers||[]).find(a=>a.group_id===gid&&a.user_id===S.me.id)||{};
 const othersAns = gid => (S.answers||[]).filter(a=>a.group_id===gid&&a.user_id!==S.me.id);
 const labelsFor = g => g.role==="gatekeeper" ? LABELS_GATE : g.role==="herald" ? LABELS_CAFE : (PERSONAS[g.role]&&PERSONAS[g.role].house) ? LABELS_PARTY : LABELS_STOP;
+let merged=0;
 function listCard(g){
   const kd=LIST_KIND[g.role]; if(!kd) return "";
   const title=kd==="prop"?"Props list":kd==="serve"?"Serving supplies list":"Decoration list", noun=kd==="prop"?"prop":kd==="serve"?"supply":"decoration";
@@ -636,7 +660,7 @@ function listCard(g){
   return `<div class="card"><h2>${title} for ${esc(g.name)}</h2>
     <p class="help">${fin?`Submitted. This list is now on the <b>Bring list</b> tab under your group's name, so everyone knows it is your group's job. You can reopen it to make changes.`:`Build your group's ${noun} list together${kd==="serve"?" (plates, utensils, napkins, and place cards that say what each dish is and any food allergy info)":""}. Anyone in the group can add to it. When it is final, press <b>Submit</b> and it goes onto the <b>Bring list</b> tab under your group's name. Run anything costly by Bare first.`}</p>
     <ul class="dyn bl" style="margin:6px 0 10px">${items.length?items.map(x=>`<li>${esc(x.item)}${x.note?` <span class="mem">(${esc(x.note)})</span>`:''} <span class="mem">· ${esc(x.added_by||"")}</span>${fin?'':` <a href="#" data-gpr="${x.id}">remove</a>`}</li>`).join(""):`<li class="empty">No ${noun}s yet.</li>`}</ul>
-    ${fin?`<div class="row"><span class="pill">Submitted ✓</span><button class="alt" id="gpre">Reopen to edit</button><span id="gps"></span></div>`
+    ${fin?`<div class="row"><span class="pill">Submitted ✓</span>${merged?`<span class="help" style="margin:0">${merged} of your own Bring list ${merged===1?'entry was':'entries were'} merged into this list so nothing is counted twice.</span>`:''}<button class="alt" id="gpre">Reopen to edit</button><span id="gps"></span></div>`
     :`<form class="row" id="gpf" style="flex-wrap:wrap"><input class="grow" style="min-width:160px" name="i" placeholder="For example: ${kd==="prop"?"herb bundle":kd==="serve"?"place cards with allergy info":"leafy garland"}" maxlength="120"><input class="grow" style="min-width:120px" name="n" placeholder="Note (optional)" maxlength="200"><button class="alt" type="submit">Add</button></form>
     <div class="row" style="margin-top:8px"><button class="go" id="gpsub" style="margin:0"${items.length?'':' disabled'}>Submit our ${noun} list</button><span id="gps"></span></div>`}</div>`;
 }
@@ -667,7 +691,7 @@ function vMine(){
   ${othersAns(g.id).length?`<div class="card dyn"><h2>What the rest of ${esc(g.name)} wrote</h2>${othersAns(g.id).map(a=>{ const L=labelsFor(g); const fl=Object.entries(L).filter(([k])=>a[k]); return `<div class="f"><b>${esc(a.author)}</b>${fl.length?fl.map(([k,l])=>`<span><i>${l}:</i> ${esc(a[k])}</span>`).join(""):'<span class="empty">Nothing yet.</span>'}</div>`; }).join("")}</div>`:''}</div>`:`</div><div class="mright"><div class="card"><p class="empty">Choose a character above to see your group's form.</p></div></div>`}</div>`;
   if($("#gpf")) $("#gpf").onsubmit=async ev=>{ ev.preventDefault(); const f=$("#gpf"); const r=await act("qx_gprop_add",{gid:g.id,itm:f.querySelector("[name=i]").value,nt:f.querySelector("[name=n]").value},"#gps"); if(r) render(); };
   document.querySelectorAll("[data-gpr]").forEach(a=>a.onclick=async ev=>{ ev.preventDefault(); await act("qx_gprop_remove",{pid:+a.dataset.gpr},"#gps"); render(); });
-  if($("#gpsub")) $("#gpsub").onclick=async()=>{ if(confirm("Submit this list? It will appear on the Bring list tab under your group's name.")){ const r=await act("qx_gprops_submit",{gid:g.id},"#gps"); if(r!==undefined) render(); } };
+  if($("#gpsub")) $("#gpsub").onclick=async()=>{ if(confirm("Submit this list? It will appear on the Bring list tab under your group's name.")){ const r=await act("qx_gprops_submit",{gid:g.id},"#gps"); if(r!==undefined){ merged=+r||0; render(); } } };
   if($("#gpre")) $("#gpre").onclick=async()=>{ await act("qx_gprops_reopen",{gid:g.id},"#gps"); render(); };
   if($("#ga")) $("#ga").onsubmit=async ev=>{ ev.preventDefault(); const r=await act("qx_guest_add",{gid:g.id,nm:$("#ganame").value},"#gas"); if(r) render(); };
   document.querySelectorAll("[data-gr]").forEach(a=>a.onclick=async ev=>{ ev.preventDefault(); await act("qx_guest_remove",{gst:+a.dataset.gr},"#gas"); render(); });
@@ -698,7 +722,7 @@ function vBoard(){
 }
 
 function vBring(){
-  const kinds=[["food","Food and drinks","What are you bringing to eat or drink? Finger foods and brunchy drinks, with non-alcoholic options. No honey cakes or tea.",false],["serve","Serving supplies and labels","Plates, utensils, napkins, and place cards that say what each dish is and any food allergy info (nuts, gluten, dairy, vegan). The Feast Keepers organize these.",false],["prop","Props","Things people hold or use in the quest and scenes: the padlock, a leaf-print sash, potion bottles, a key. Handmade is perfect. Run anything costly by Bare first.",true],["decor","Decorations","Things that dress the house: leafy plants, garlands, fairy lights, banners, table runners, a photo backdrop. Run anything costly by Bare first.",true]];
+  const kinds=[["food","Food and drinks","What are you bringing to eat or drink? The menu is finger foods and pastries to start, then comfort foods later (Bare is making a stew or chili), plus brunchy drinks with non-alcoholic options.",false],["serve","Serving supplies and labels","Plates, utensils, napkins, and place cards that say what each dish is and any food allergy info (nuts, gluten, dairy, vegan). The Feast Keepers organize these.",false],["prop","Props","Things people hold or use in the quest and scenes: the padlock, a leaf-print sash, potion bottles, a key. Handmade is perfect. Run anything costly by Bare first.",true],["decor","Decorations","Things that dress the house: leafy plants, garlands, fairy lights, banners, table runners, a photo backdrop. Run anything costly by Bare first.",true]];
   const items=S.bring||[];
   const itemLi=x=>`<li>${esc(x.item)}${x.note?` <span class="mem">(${esc(x.note)})</span>`:''} <span class="mem">· ${esc(x.who)}</span>${((x.user_id===S.me.id&&!x.group_id)||S.me.is_admin)?` <a href="#" data-bd="${x.id}">remove</a>`:''}</li>`;
   const placeName=r=>r==="general"?"Everyone / the whole party":(PERSONAS[r]?PERSONAS[r].name:"Not sorted yet");
@@ -752,7 +776,8 @@ const PROPS = [
     ["Photo spot or backdrop", "Leafy backdrop for pictures."],
   ]],
   ["Food and drinks (potluck)", [
-    ["Finger foods", "Macarons, cookies, tarts and pastries. No honey cakes or tea."],
+    ["Finger foods and pastries (to start)", "Macarons, cookies, tarts and pastries."],
+    ["Comfort foods (later)", "Bare is making a stew or chili. Bread, sides or a second pot would be welcome."],
     ["Brunchy drinks", "Mojitos and mimosas, with non-alcoholic versions of each."],
     ["Drink dispensers, pitchers, glasses and ice", ""],
     ["Mint, citrus, sparkling wine and juice", "For the mojito and mimosa bars."],
