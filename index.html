@@ -147,7 +147,7 @@ async function rpc(fn, args){
 // Local demo backend (mirrors the SQL functions; join code "lynda", admin code "bossfrog")
 function demoRpc(fn, a){
   const db = JSON.parse(localStorage.getItem("demo2")||"null") || {users:[],groups:[],comments:[],sessions:{},nu:1,ng:1,nc:1};
-  db.cards = db.cards || []; db.ncd = db.ncd || 1; db.notes = db.notes || {}; db.guests = db.guests || []; db.ngs = db.ngs || 1;
+  db.cards = db.cards || []; db.ncd = db.ncd || 1; db.notes = db.notes || {}; db.guests = db.guests || []; db.ngs = db.ngs || 1; db.texts = db.texts || {};
   if(!db.groups.some(g=>g.preset)){ Object.entries(PERSONAS).forEach(([r,x])=>db.groups.push({id:db.ng++,name:x.name,role:r,chosen:false,preset:true})); localStorage.setItem("demo2",JSON.stringify(db)); }
   const save=()=>localStorage.setItem("demo2",JSON.stringify(db));
   const clean=()=>{ db.groups=db.groups.filter(g=>g.preset||db.users.some(u=>u.group_ids.includes(g.id))); };
@@ -171,8 +171,8 @@ function demoRpc(fn, a){
       u.fails=0; return session(u); }
     case "qx_logout": delete db.sessions[a.k]; save(); return null;
     case "qx_state":{ const u=me(); return {me:{id:u.id,name:u.name,is_admin:u.is_admin},
-      users:db.users.map(x=>({id:x.id,name:x.name,group_ids:x.group_ids})).sort((p,q)=>p.name.localeCompare(q.name)), groups:db.groups, comments:db.comments, cards:db.cards.slice().sort((x,y)=>x.pos-y.pos||x.id-y.id), guests:db.guests.map(x=>({id:x.id,group_id:x.group_id,name:x.name,added_by:(db.users.find(u=>u.id===x.added_by)||{}).name})), notes:Object.fromEntries(Object.entries(db.notes).filter(([r])=>u.is_admin||db.groups.some(g=>g.role===r&&u.group_ids.includes(g.id))))}; }
-    case "qx_group_create":{ const u=me(); const g={id:db.ng++,name:((a.gname||"").trim().slice(0,60))||"New group",role:null,chosen:false}; db.groups.push(g); u.group_ids.push(g.id); save(); return g.id; }
+      users:db.users.map(x=>({id:x.id,name:x.name,group_ids:x.group_ids})).sort((p,q)=>p.name.localeCompare(q.name)), groups:db.groups, comments:db.comments, cards:db.cards.slice().sort((x,y)=>x.pos-y.pos||x.id-y.id), guests:db.guests.map(x=>({id:x.id,group_id:x.group_id,name:x.name,added_by:(db.users.find(u=>u.id===x.added_by)||{}).name})), texts:db.texts, notes:Object.fromEntries(Object.entries(db.notes).filter(([r])=>u.is_admin||db.groups.some(g=>g.role===r&&u.group_ids.includes(g.id))))}; }
+    case "qx_group_create":{ const u=adminOnly(); if(!u.is_admin) throw new Error("only the admin can create groups"); const g={id:db.ng++,name:((a.gname||"").trim().slice(0,60))||"New group",role:null,chosen:false}; db.groups.push(g); u.group_ids.push(g.id); save(); return g.id; }
     case "qx_group_join":{ const u=me(); if(!db.groups.some(g=>g.id===a.gid)) throw new Error("no such group"); if(!u.group_ids.includes(a.gid)) u.group_ids.push(a.gid); save(); return null; }
     case "qx_group_leave":{ const u=me(); u.group_ids=u.group_ids.filter(x=>x!==a.gid); clean(); save(); return null; }
     case "qx_claim_role":{ const u=me(); mayEdit(u,a.gid); const r=a.r||null; if(r && !ROLES[r]) throw new Error("bad character");
@@ -194,6 +194,7 @@ function demoRpc(fn, a){
       if(i>=0&&j>=0&&j<L.length){ const t=L[i].pos; L[i].pos=L[j].pos; L[j].pos=t; if(L[i].pos===L[j].pos) L[i].pos+= (a.dirn<0?-1:1); } save(); return null; }
     case "qx_admin_cards_reset":{ adminOnly(); db.cards=(a.items||[]).map((e,i)=>({id:db.ncd++,pos:(i+1)*10,title:(e.title||"Untitled").slice(0,120),body:(e.body||"").slice(0,20000)})); save(); return null; }
     case "qx_admin_note_save":{ adminOnly(); if(!PERSONAS[a.r]) throw new Error("bad character"); db.notes[a.r]=(a.bdy||"").slice(0,20000); save(); return null; }
+    case "qx_admin_texts_save":{ adminOnly(); Object.entries(a.items||{}).forEach(([k,v])=>{ if(!/^(intro:groups|(blurb|duties|tip|spots):(herald|witch|archivist|gatekeeper|builder|feast|portal))$/.test(k)) throw new Error("bad text key"); if(!String(v||"").trim()) delete db.texts[k]; else db.texts[k]=String(v).slice(0,4000); }); save(); return null; }
     case "qx_guest_add":{ const u=me(); mayEdit(u,a.gid); const n=(a.nm||"").trim().slice(0,40); if(n.length<2) throw new Error("name must be at least 2 characters");
       if(db.guests.filter(x=>x.group_id===a.gid).length>=12) throw new Error("that group is full of guests"); const id=db.ngs++; db.guests.push({id:id,group_id:a.gid,name:n,added_by:u.id}); save(); return id; }
     case "qx_guest_remove":{ const u=me(); const x=db.guests.find(g=>g.id===a.gst); if(!x) return null; mayEdit(u,x.group_id); db.guests=db.guests.filter(g=>g.id!==a.gst); save(); return null; }
@@ -218,7 +219,7 @@ async function act(fn, args, statusSel){
   try{ const r = await rpc(fn,{k:K,...args}); await load(); if(st){ st.className="ok"; st.textContent="Done ✓"; } return r; }
   catch(e){ if(/bad session/.test(e.message)){ logout(true); return; } if(st){ st.className="err"; st.textContent=e.message; } else alert(e.message); }
 }
-async function load(){ S = await rpc("qx_state",{k:K}); }
+async function load(){ S = await rpc("qx_state",{k:K}); applyTexts(); }
 function logout(silent){ if(K && !silent) rpc("qx_logout",{k:K}).catch(()=>{}); K=""; localStorage.removeItem("qx-s"); S=null; boot(); }
 
 async function boot(){
@@ -254,7 +255,7 @@ function renderAuth(){
 }
 const groupById = id => S.groups.find(g=>g.id===id);
 const guestsOf = id => (S.guests||[]).filter(x=>x.group_id===id);
-const membersOf = id => S.users.filter(u=>u.group_ids.includes(id)).map(u=>u.name).concat(guestsOf(id).map(x=>x.name+' (guest)'));
+const membersOf = id => S.users.filter(u=>u.group_ids.includes(id)).map(u=>u.name).concat(guestsOf(id).map(x=>x.name+' (guest'+(x.added_by?', added by '+x.added_by:'')+')'));
 const me_ = () => S.users.find(u=>u.id===S.me.id) || {group_ids:[]};
 const myGroups = () => S.groups.filter(g=>me_().group_ids.includes(g.id));
 const isMine = g => me_().group_ids.includes(g.id);
@@ -340,6 +341,7 @@ function render(){
   document.querySelectorAll(".tabs button").forEach(b=>b.onclick=async()=>{ tab=b.dataset.t; try{ await load(); }catch(e){} render(); });
   $("#view").className = tab==="mine" ? "narrow" : "grid";
   ({story:vStory,groups:vGroups,mine:vMine,board:vBoard,props:vProps,admin:vAdmin})[tab]();
+  bindTextEditors();
 }
 
 function md(src){
@@ -439,13 +441,47 @@ const DUTIES = {
   feast:["Coordinate who brings what for the potluck","Plan the menu: finger foods and brunchy drinks, with non-alcoholic options","Collect dietary needs and label the dishes","Set up and keep the food table tidy during the party","Skip honey cakes and tea"],
   portal:["Plan the big scene when she opens the Gate and everyone appears","Choose hiding spots and a cue for when everyone comes out","Dress the front door of the house as the Gate (leaves, lights, a sign), plus music changes","Assign someone to film the moment and someone to greet her first","Run a quick rehearsal before she arrives"]
 };
+const ORIG_P = JSON.parse(JSON.stringify(PERSONAS)), ORIG_D = JSON.parse(JSON.stringify(DUTIES));
+const INTRO_GROUPS = "Each character is a ready-made group. Tap Join on the ones you like. Once you are in, My group's card opens up with Bare's notes, ideas and tips and your group's planning form. You can be in more than one group (for example, a clue stop on the road, then the potluck at the house) and you can leave any time.";
+function applyTexts(){
+  const T=(S&&S.texts)||{};
+  Object.keys(PERSONAS).forEach(r=>{
+    ["blurb","tip","spots"].forEach(f=>{ PERSONAS[r][f]=T[f+":"+r]!=null?T[f+":"+r]:ORIG_P[r][f]; });
+    DUTIES[r]=T["duties:"+r]!=null?T["duties:"+r].split("\n").map(x=>x.trim()).filter(Boolean):ORIG_D[r];
+  });
+}
+const groupsIntro=()=>((S.texts||{})["intro:groups"]!=null?S.texts["intro:groups"]:INTRO_GROUPS);
+const edBtn=(attr,label)=>S&&S.me&&S.me.is_admin?`<button type="button" class="alt edit" ${attr} title="Admin: edit this text" style="padding:3px 10px;font-size:13px;margin:0 0 0 8px">&#9998; ${label||"Edit"}</button>`:"";
+function openTextEditor(spec){
+  const old=$("#tedit"); if(old) old.remove();
+  const ov=document.createElement("div"); ov.id="tedit"; ov.style.cssText="position:fixed;inset:0;background:#000b;z-index:70;display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto";
+  ov.innerHTML=`<form class="card" style="max-width:640px;width:100%;margin:0;max-height:94vh;overflow:auto"><h2>${esc(spec.title)}</h2><p class="help">Only you see this editor. Leave a box empty to go back to the original text.</p>
+    ${spec.fields.map((f,i)=>`<label for="te${i}">${esc(f.label)}</label>${f.help?`<p class="help">${esc(f.help)}</p>`:''}<textarea id="te${i}" style="min-height:${f.rows||90}px">${esc(f.value)}</textarea>`).join("")}
+    <div class="row"><button class="go" type="submit" style="margin:0">Save</button><button class="alt" type="button" id="tcancel">Cancel</button><button class="alt" type="button" id="treset">Restore original</button><span id="tst"></span></div></form>`;
+  document.body.appendChild(ov);
+  const close=()=>ov.remove();
+  $("#tcancel").onclick=close; ov.onclick=e=>{ if(e.target===ov) close(); };
+  const send=async items=>{ const r=await act("qx_admin_texts_save",{items},"#tst"); if(r!==undefined||!$("#tst").classList.contains("err")){ close(); render(); } };
+  $("#treset").onclick=()=>{ const items={}; spec.fields.forEach(f=>items[f.key]=""); send(items); };
+  ov.querySelector("form").onsubmit=ev=>{ ev.preventDefault(); const items={}; spec.fields.forEach((f,i)=>{ const v=$("#te"+i).value; items[f.key]=v.trim()===String(f.orig).trim()?"":v; }); send(items); };
+  $("#te0").focus();
+}
+function bindTextEditors(){
+  document.querySelectorAll("[data-edrole]").forEach(b=>b.onclick=()=>{ const r=b.dataset.edrole, p=PERSONAS[r];
+    openTextEditor({title:"Edit: "+p.name, fields:[
+      {key:"blurb:"+r,label:"Description",value:p.blurb,orig:ORIG_P[r].blurb},
+      {key:"duties:"+r,label:"What you might take on",help:"One responsibility per line.",value:DUTIES[r].join("\n"),orig:ORIG_D[r].join("\n"),rows:140},
+      {key:"tip:"+r,label:"Ideas and tip",value:p.tip,orig:ORIG_P[r].tip},
+      {key:"spots:"+r,label:"Spot ideas",value:p.spots,orig:ORIG_P[r].spots,rows:60}]}); });
+  document.querySelectorAll("[data-edintro]").forEach(b=>b.onclick=()=>openTextEditor({title:"Edit: Pick your group intro",fields:[{key:"intro:groups",label:"Intro text",value:groupsIntro(),orig:INTRO_GROUPS,rows:140}]}));
+}
 function characterList(){
   return Object.entries(PERSONAS).map(([r,pe])=>{ const gs=S.groups.filter(x=>x.role===r);
     return `<div class="f"><b>${esc(pe.name)}</b><span>${esc(pe.blurb)}</span><span class="help" style="margin:4px 0 0"><b>Possible responsibilities:</b></span><ul style="margin:2px 0 6px">${(DUTIES[r]||[]).map(d=>`<li class="help">${esc(d)}</li>`).join("")}</ul><span class="help" style="margin:0"><b>Who is in:</b></span>${gs.length?gs.map(g=>`<span>${esc(g.name)} <span class="mem">(${esc(membersOf(g.id).join(", "))})</span>${g.chosen?' <span class="pill">chosen</span>':''}</span>`).join("<br>"):'<span class="empty">nobody yet</span>'}</div>`; }).join("");
 }
 function groupJoinCard(g){
   const pe=PERSONAS[g.role], mine=isMine(g), ms=membersOf(g.id);
-  return `<div class="card${mine?' mine':''}"><h2>${esc(g.name)}${mine?'<span class="pill">you are in</span>':''}${g.chosen?'<span class="pill">chosen</span>':''}</h2>
+  return `<div class="card${mine?' mine':''}"><h2>${esc(g.name)}${mine?'<span class="pill">you are in</span>':''}${g.chosen?'<span class="pill">chosen</span>':''}${pe?edBtn('data-edrole="'+g.role+'"','Edit text'):''}</h2>
     ${pe?`<p>${esc(pe.blurb)}</p>
     <p class="help" style="margin-bottom:2px"><b>What you might take on</b></p><ul style="margin:2px 0 8px">${(DUTIES[g.role]||[]).map(d=>`<li class="help">${esc(d)}</li>`).join("")}</ul>`:'<p class="empty">Bare will set this group up.</p>'}
     <p class="mem"><b>Members:</b> ${ms.length?esc(ms.join(", ")):'nobody yet. Be the first!'}</p>
@@ -456,7 +492,7 @@ function vGroups(){
   const gs = S.groups.slice().sort((x,y)=>(x.preset===y.preset?0:x.preset?-1:1)||x.id-y.id);
   const road = gs.filter(g=>!(PERSONAS[g.role]||{}).house), house = gs.filter(g=>(PERSONAS[g.role]||{}).house);
   $("#view").innerHTML = `
-  <div class="card full"><h2>Pick your group</h2><p class="help">Each character is a ready-made group. Tap <b>Join</b> on the ones you like. Once you are in, <b>My group's card</b> opens up with Bare's notes, ideas and tips and your group's planning form. You can be in more than one group (for example, a clue stop on the road, then the potluck at the house) and you can leave any time. <span id="s1"></span></p></div>
+  <div class="card full"><h2>Pick your group${edBtn("data-edintro","Edit intro")}</h2><p class="help">${esc(groupsIntro())} <span id="s1"></span></p></div>
   <h2 class="full" style="margin:8px 0 0">On the road with Frankie</h2>${road.map(groupJoinCard).join("")}
   <h2 class="full" style="margin:8px 0 0">At the party house</h2>${house.map(groupJoinCard).join("")}
   ${S.me.is_admin?`<div class="card"><h2>Create another group</h2><p class="help">Only you can make extra groups, for example a second team of Hedge Witches. Pick its character afterwards in My group's card.</p>
@@ -482,7 +518,7 @@ function vMine(){
     <div class="row"><select class="grow" id="rs"><option value="">(no character yet)</option><optgroup label="On the road with Frankie">${Object.entries(PERSONAS).filter(([r,x])=>!x.house).map(([r,x])=>`<option value="${r}" ${g.role===r?'selected':''}>${esc(x.name)}</option>`).join("")}</optgroup><optgroup label="At the party house">${Object.entries(PERSONAS).filter(([r,x])=>x.house).map(([r,x])=>`<option value="${r}" ${g.role===r?'selected':''}>${esc(x.name)}</option>`).join("")}</optgroup></select>
     <button class="alt" id="rb">Choose</button><span id="s1"></span></div>`:''}</div>
   ${S.notes&&S.notes[g.role]?`<div class="card"><h2>Notes from Bare for ${esc(pe?pe.name:g.name)}</h2>${md(S.notes[g.role])}</div>`:''}
-  ${pe?`<div class="card"><h2>${esc(pe.name)}</h2><p>${esc(pe.blurb)}</p><p class="help">${esc(pe.tip)}</p><p class="help"><b>Spot ideas:</b> ${esc(pe.spots)}</p></div>
+  ${pe?`<div class="card"><h2>${esc(pe.name)}${edBtn('data-edrole="'+g.role+'"','Edit text')}</h2><p>${esc(pe.blurb)}</p><p class="help">${esc(pe.tip)}</p><p class="help"><b>Spot ideas:</b> ${esc(pe.spots)}</p></div>
   <div class="card"><h2>${esc(g.name)}</h2><form id="f">
     <label for="name">Group name</label><input id="name" value="${esc(g.name)}">
     ${fieldsFor(g.role).map(([k,l,h,big])=>`<label for="${k}">${l}</label><p class="help">${h}</p>${big?`<textarea id="${k}">${esc(g[k])}</textarea>`:`<input id="${k}" value="${esc(g[k])}">`}`).join("")}
