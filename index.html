@@ -17,6 +17,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-app
 .sub>.card{margin:0}
 #view.grid>h1,#view.grid>h2,#view.grid>.full{grid-column:1/-1;margin-bottom:0}
 #view.narrow{max-width:760px}
+.mcols{display:grid;gap:16px;align-items:start}.mleft>.card,.mright>.card{margin:0 0 16px}
+@media (min-width:900px){#view.wide{max-width:none}.mcols{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}}
 h1{font-size:22px;margin:6px 0 2px} h2{font-size:18px;margin:0 0 8px;color:var(--acc)}
 .sub{color:var(--mut);margin:0 0 14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
@@ -335,7 +337,7 @@ function render(){
     <div id="view"></div>`;
   $("#lo").onclick=()=>logout();
   document.querySelectorAll(".tabs button").forEach(b=>b.onclick=async()=>{ tab=b.dataset.t; try{ await load(); }catch(e){} render(); });
-  $("#view").className = tab==="mine" ? "narrow" : "grid";
+  $("#view").className = tab==="mine" ? "wide" : "grid";
   ({story:vStory,groups:vGroups,mine:vMine,board:vBoard,props:vProps,admin:vAdmin})[tab]();
   bindTextEditors();
 }
@@ -505,7 +507,7 @@ function vMine(){
   if(!g){ $("#view").innerHTML=`<div class="card"><h2>My group's card</h2><p>You need to be in a group first. Go to the <b>Groups</b> tab to create or join one.</p></div>`; return; }
   const pe = g.role ? PERSONAS[g.role] : null;
   const mineAll = myGroups();
-  $("#view").innerHTML = `
+  $("#view").innerHTML = `<div class="mcols"><div class="mleft">
   ${mineAll.length>1?`<div class="card"><h2>Which group?</h2><p class="help">You are in ${mineAll.length} groups. Pick the one to edit.</p><select id="gsel">${mineAll.map(x=>`<option value="${x.id}" ${x.id===g.id?'selected':''}>${esc(x.name)}${x.role?' ('+esc(PERSONAS[x.role].one)+')':''}</option>`).join("")}</select></div>`:''}
   <div class="card"><h2>${esc(g.name)}: members</h2><p class="help">${esc(membersOf(g.id).join(", ")||"nobody yet")}. Everyone in the group edits the same card below.</p>
     ${guestsOf(g.id).length?`<div style="margin:6px 0">${guestsOf(g.id).map(x=>`<span class="pill">${esc(x.name)} (guest${x.added_by?', added by '+esc(x.added_by):''}) <a href="#" data-gr="${x.id}" style="margin-left:6px">remove</a></span>`).join(" ")}</div>`:''}
@@ -515,11 +517,11 @@ function vMine(){
     <div class="row"><select class="grow" id="rs"><option value="">(no character yet)</option><optgroup label="On the road with Frankie">${Object.entries(PERSONAS).filter(([r,x])=>!x.house).map(([r,x])=>`<option value="${r}" ${g.role===r?'selected':''}>${esc(x.name)}</option>`).join("")}</optgroup><optgroup label="At the party house">${Object.entries(PERSONAS).filter(([r,x])=>x.house).map(([r,x])=>`<option value="${r}" ${g.role===r?'selected':''}>${esc(x.name)}</option>`).join("")}</optgroup></select>
     <button class="alt" id="rb">Choose</button><span id="s1"></span></div>`:''}</div>
   ${S.notes&&S.notes[g.role]?`<div class="card"><h2>Notes from Bare for ${esc(pe?pe.name:g.name)}</h2>${md(S.notes[g.role])}</div>`:''}
-  ${pe?`<div class="card"><h2>${esc(pe.name)}${edBtn('data-edrole="'+g.role+'"','Edit text')}</h2><p>${esc(pe.blurb)}</p><p class="help">${esc(pe.tip)}</p><p class="help"><b>Spot ideas:</b> ${esc(pe.spots)}</p></div>
-  <div class="card"><h2>${esc(g.name)}</h2><form id="f">
+  ${pe?`<div class="card"><h2>${esc(pe.name)}${edBtn('data-edrole="'+g.role+'"','Edit text')}</h2><p>${esc(pe.blurb)}</p><p class="help">${esc(pe.tip)}</p><p class="help"><b>Spot ideas:</b> ${esc(pe.spots)}</p></div></div>
+  <div class="mright"><div class="card"><h2>${esc(g.name)}</h2><form id="f">
     <label for="name">Group name</label><input id="name" value="${esc(g.name)}">
     ${fieldsFor(g.role).map(([k,l,h,big],i,arr)=>`${i===0?'<h3 style="margin:14px 0 2px;color:var(--pink)">What you will do in the quest</h3><p class="help">Write it as the character, in the story. This is what the quest will use.</p>':''}${k==="gift"?'<h3 style="margin:18px 0 2px;color:var(--pink)">Extras</h3>':''}<label for="${k}">${l}</label><p class="help">${h}</p>${big?`<textarea id="${k}">${esc(g[k])}</textarea>`:`<input id="${k}" value="${esc(g[k])}">`}`).join("")}
-    <button class="go" type="submit">Save</button><span id="st"></span></form></div>`:`<div class="card"><p class="empty">Choose a character above to see your group's form.</p></div>`}`;
+    <button class="go" type="submit">Save</button><span id="st"></span></form></div></div>`:`</div><div class="mright"><div class="card"><p class="empty">Choose a character above to see your group's form.</p></div></div>`}</div>`;
   if($("#ga")) $("#ga").onsubmit=async ev=>{ ev.preventDefault(); const r=await act("qx_guest_add",{gid:g.id,nm:$("#ganame").value},"#gas"); if(r) render(); };
   document.querySelectorAll("[data-gr]").forEach(a=>a.onclick=async ev=>{ ev.preventDefault(); await act("qx_guest_remove",{gst:+a.dataset.gr},"#gas"); render(); });
   if($("#gsel")) $("#gsel").onchange=()=>{ curGid=+$("#gsel").value; render(); };
