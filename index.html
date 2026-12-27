@@ -780,80 +780,101 @@ function vBring(){
 }
 
 const PROPS = [
-  ["The quest: starting out", [
+  ["Make", [
     ["Starting puzzle with the QR code", "Bare hands this to the Herald outside the cafe. Print a spare copy."],
     ["Backup paper card for the Herald", "Lists the three token words and the skip word, in case Frankie's phone or the camera fails."],
-    ["Phone charger or battery pack (in the Herald's car)", "The quest app uses the camera and she will be on her phone all morning."],
-    ["Herald's cover-story prop (optional)", "A leaf-print sash or cape, a travel mug, anything that sells 'running into' her."],
-  ]],
-  ["The tokens (QR cards)", [
     ["Leaf token card with QR code", "Plum and moss design, token name, QR code, and the typed word in small print. Pair with a real leaf cutting."],
     ["Moonstone token card with QR code", "Pair with a real moonstone."],
     ["Third token card with QR code (the Key)", "Pair with a small key."],
-    ["Small bags, envelopes or ribbon", "So each friend can present their token in style."],
-  ]],
-  ["Clue stops and the Gate (by character)", [
-    ["Hedge Witches: a plant pot, herb bundle or apron", "A witchy-cottagecore look. Leafy and green."],
-    ["Archivists: a book or journal", "For a riddle built from a real memory."],
-    ["Gatekeepers: a combination padlock with number dials", "For the side gate at the house. A callback to the California gate where you both missed the dials. Bare plans to supply it (a few dollars)."],
-    ["Small lockbox, pouch or tin for the padlock", "The Key token card goes inside, locked with the dial padlock."],
     ["Clue cards for each stop", "Written clues, printed or handwritten, in the theme."],
     ["Side gate dressed as the Gate", "Leafy garland, fairy lights, a sign. Handmade is perfect."],
-  ]],
-  ["The finale: the portal scene", [
     ["Portal veil at the end of the path", "The reveal is a veil at the end of a leaf trail. She rings the bell, the veil opens and everyone cheers. Handmade is perfect."],
-    ["Speaker and a music cue", "The music starts when she rings the bell."],
+    ["Leaf trail", "Leaves (real or paper) marking the path to the veil."],
+    ["Welcome banner: The Court of Lynda welcomes Frankie", ""],
+    ["Photo spot or backdrop", "Leafy backdrop for pictures."],
+    ["Name cards and ingredient or allergy labels", "Potion-style labels for fun."],
+    ["Comfort foods (later)", "Bare is making chili and a winter veggie stew. Bread, sides or a second pot would be welcome."],
+  ]],
+  ["Coordinate", [
+    ["Herald's cover-story prop (optional)", "A leaf-print sash or cape, a travel mug, anything that sells 'running into' her."],
+    ["Hedge Witches: a plant pot, herb bundle or apron", "A witchy-cottagecore look. Leafy and green."],
+    ["Archivists: a book or journal", "For a riddle built from a real memory."],
     ["Hiding spots plan and a text cue for guests", "Everyone out of sight, then they appear on the cue."],
     ["Phone on a tripod or a camera operator", "To film the moment at the bell and the veil opening."],
-    ["Fog machine or lighting change (optional)", "Safe for indoors. Plum and green lights."],
+    ["MJ's video", "Played when she has her third token. Check it plays on the speaker or screen ahead of time."],
+    ["Finger foods and pastries (to start)", "Macarons, cookies, tarts and pastries."],
+    ["Themed cocktails and mocktails", "A couple of themed signature drinks, each with a non-alcoholic version."],
+    ["Items friends are giving", "Check the board for the 'planning to give' notes."],
+  ]],
+  ["Ask", [
+    ["Ask Robin and Rick about chairs", ""],
+  ]],
+  ["Do", [
+    ["Phone charger or battery pack (in the Herald's car)", "The quest app uses the camera and she will be on her phone all morning."],
+    ["Small bags, envelopes or ribbon", "So each friend can present their token in style."],
+    ["Gatekeepers: a combination padlock with number dials", "For the side gate at the house. A callback to the California gate where you both missed the dials. Bare plans to supply it (a few dollars)."],
+    ["Small lockbox, pouch or tin for the padlock", "The Key token card goes inside, locked with the dial padlock."],
     ["Veil fabric", "Sheer plum or moss green fabric for the portal veil."],
     ["Something to hang the veil from", "A frame, arch, rod or hooks that holds it safely and lets it open or drop on cue."],
     ["Bell", "She rings it at the end of the path. That is the cue for the music, the filming and the veil."],
-    ["Leaf trail", "Leaves (real or paper) marking the path to the veil."],
-    ["MJ's video", "Played when she has her third token. Check it plays on the speaker or screen ahead of time."],
-  ]],
-  ["Decor: the Court of Lynda", [
+    ["Speaker and a music cue", "The music starts when she rings the bell."],
+    ["Fog machine or lighting change (optional)", "Safe for indoors. Plum and green lights."],
     ["Large leafy plants (monstera, ferns)", "No roses or flowers."],
     ["Plum and moss fabric, table runners, lights", "Her two moods: witchy plum and woodland green."],
     ["LED candles", "Real candles are a fire risk indoors."],
     ["Fairy lights", ""],
     ["Mushrooms, moss and crystal props", "Faux mushrooms, moss sheets, crystals."],
-    ["Welcome banner: The Court of Lynda welcomes Frankie", ""],
-    ["Photo spot or backdrop", "Leafy backdrop for pictures."],
-  ]],
-  ["Food and drinks (potluck)", [
-    ["Finger foods and pastries (to start)", "Macarons, cookies, tarts and pastries."],
-    ["Comfort foods (later)", "Bare is making chili and a winter veggie stew. Bread, sides or a second pot would be welcome."],
-    ["Themed cocktails and mocktails", "A couple of themed signature drinks, each with a non-alcoholic version."],
     ["Drink dispensers, pitchers, glasses and ice", ""],
     ["Mint, citrus, sparkling wine and juice", "For the cocktail and mocktail drinks."],
     ["Serving ware, platters, napkins and utensils", ""],
-    ["Name cards and ingredient or allergy labels", "Potion-style labels for fun."],
-  ]],
-  ["The gift", [
     ["Presentation vessel", "A terrarium jar, toolbox or wooden crate."],
     ["Cash project fund (envelope or card)", "From Bare, plus any friends who contribute."],
-    ["Items friends are giving", "Check the board for the 'planning to give' notes."],
   ]],
 ];
+const OLD_PROPS_NAMES = [["Starting puzzle with the QR code","Backup paper card for the Herald","Phone charger or battery pack (in the Herald's car)","Herald's cover-story prop (optional)"],["Leaf token card with QR code","Moonstone token card with QR code","Third token card with QR code (the Key)","Small bags, envelopes or ribbon"],["Hedge Witches: a plant pot, herb bundle or apron","Archivists: a book or journal","Gatekeepers: a combination padlock with number dials","Small lockbox, pouch or tin for the padlock","Clue cards for each stop","Side gate dressed as the Gate"],["Portal veil at the end of the path","Speaker and a music cue","Hiding spots plan and a text cue for guests","Phone on a tripod or a camera operator","Fog machine or lighting change (optional)","Veil fabric","Something to hang the veil from","Bell","Leaf trail","MJ's video"],["Large leafy plants (monstera, ferns)","Plum and moss fabric, table runners, lights","LED candles","Fairy lights","Mushrooms, moss and crystal props","Welcome banner: The Court of Lynda welcomes Frankie","Photo spot or backdrop"],["Finger foods and pastries (to start)","Comfort foods (later)","Themed cocktails and mocktails","Drink dispensers, pitchers, glasses and ice","Mint, citrus, sparkling wine and juice","Serving ware, platters, napkins and utensils","Name cards and ingredient or allergy labels"],["Presentation vessel","Cash project fund (envelope or card)","Items friends are giving"]];
 function vProps(){
-  const KEY="qx-props-v1"; let st={}; let fromBoard=false; try{ st=JSON.parse(localStorage.getItem(KEY)||"{}"); }catch(e){}
+  const KEY="qx-props-v1"; let st={}; let fromBoard=false, migrated=false; try{ st=JSON.parse(localStorage.getItem(KEY)||"{}"); }catch(e){}
   if(S.props_state&&typeof S.props_state==="object"){ st=JSON.parse(JSON.stringify(S.props_state)); fromBoard=true; }
   const push=()=>{ S.props_state=JSON.parse(JSON.stringify(st)); const el=$("#psync"); if(el){ el.textContent="Saving to the board…"; el.className="help"; }
     rpc("qx_props_save",{k:K,data:st}).then(()=>{ const e=$("#psync"); if(e){ e.textContent="Saved to the board ✓"; e.className="ok"; } }).catch(e=>{ const el2=$("#psync"); if(el2){ el2.textContent="Could not save to the board: "+e.message+" (kept in this browser)"; el2.className="err"; } }); };
   const save=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(st)); }catch(e){} push(); };
   st.done=st.done||{}; st.edit=st.edit||{}; st.hid=st.hid||{}; st.cedit=st.cedit||{}; st.chid=st.chid||{}; st.ncats=st.ncats||[]; st.extra=st.extra||{}; st.nx=st.nx||100;
   Object.keys(st.extra).forEach(k=>{ st.extra[k]=st.extra[k].map((x,i)=>typeof x==="string"?{id:"x"+i,n:x,d:""}:x); });
+  /* one-time regroup into Make, Coordinate, Ask and Do: carries ticks, notes, edits, removals and added items over from the old sections */
+  st.v=st.v||0;
+  if(st.v!==2){
+    const byName={}; PROPS.forEach(([c,items],ci)=>items.forEach(([n],i)=>{ byName[n.trim().toLowerCase()]=ci+"."+i; }));
+    const oldMap={}; OLD_PROPS_NAMES.forEach((list,ci)=>list.forEach((n,i)=>{ oldMap[ci+"."+i]=byName[n.trim().toLowerCase()]; }));
+    const hadData=Object.keys(st.done).length||Object.keys(st.extra).length||Object.keys(st.edit).length||Object.keys(st.hid).length||st.ncats.length||Object.keys(st.chid).length||Object.keys(st.cedit).length;
+    if(hadData){ st.backup={at:new Date().toISOString(),data:JSON.parse(JSON.stringify(st))}; try{ localStorage.setItem(KEY+"-backup-before-regroup",JSON.stringify(st)); }catch(e){} }
+    const nd={}, ne={}, nh={}, newExtra={"2":[],"3":[]}, moved=[];
+    Object.keys(st.done).forEach(id=>{ if(oldMap[id]) nd[oldMap[id]]=st.done[id]; });
+    Object.keys(st.edit).forEach(id=>{ if(oldMap[id]) ne[oldMap[id]]=st.edit[id]; });
+    Object.keys(st.hid).forEach(id=>{ if(oldMap[id]) nh[oldMap[id]]=st.hid[id]; });
+    OLD_PROPS_NAMES.forEach((list,ci)=>{ if(st.chid[ci]) list.forEach((n,i)=>{ const nid=oldMap[ci+"."+i]; if(nid) nh[nid]=true; }); });
+    const askKeys=new Set(st.ncats.filter(c=>/^\s*ask\b/i.test(c.name)).map(c=>c.k));
+    Object.keys(st.extra).forEach(key=>{ const hiddenSec=!!st.chid[key]; st.extra[key].forEach(x=>{ const oid=key+"."+x.id; const dup=byName[String(x.n).trim().toLowerCase()];
+      if(dup){ if(st.done[oid]) nd[dup]=true; if(st.hid[oid]||hiddenSec) nh[dup]=true; if(x.d) ne[dup]={n:x.n,d:x.d}; return; }
+      const toAsk=askKeys.has(key)||/^\s*ask\b/i.test(x.n); const nk=toAsk?"2":"3"; const nid=nk+"."+x.id;
+      newExtra[nk].push({id:x.id,n:x.n,d:x.d||""});
+      if(st.done[oid]) nd[nid]=true; if(st.hid[oid]||hiddenSec) nh[nid]=true;
+      if(!toAsk&&!hiddenSec) moved.push(x.n); }); });
+    st.done=nd; st.edit=ne; st.hid=nh; st.extra=newExtra; st.chid={}; st.cedit={}; st.ncats=[]; st.v=2;
+    st.mig=hadData?{moved:moved,at:new Date().toISOString().slice(0,10)}:null; migrated=true;
+  }
   const done = id => !!st.done[id];
   const cats=[...PROPS.map(([name],ci)=>({k:String(ci),name:st.cedit[ci]||name,built:true})),...st.ncats.map(c=>({k:c.k,name:c.name,built:false}))].filter(c=>!st.chid[c.k]);
   const itemsOf=c=>{ const b=c.built?PROPS[+c.k][1].map(([n,d],i)=>({id:c.k+"."+i,n,d,built:true})):[]; const x=(st.extra[c.k]||[]).map(e=>({id:c.k+"."+e.id,n:e.n,d:e.d||"",built:false,xid:e.id})); return b.concat(x).filter(it=>!st.hid[it.id]).map(it=>({...it,n:(st.edit[it.id]||{}).n!==undefined?st.edit[it.id].n:it.n,d:(st.edit[it.id]||{}).d!==undefined?st.edit[it.id].d:it.d})); };
   const nHid=Object.keys(st.hid).length+Object.keys(st.chid).length;
   const row=it=>`<div class="pi" data-pi="${it.id}"><label style="display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:8px 0 2px"><input type="checkbox" style="width:auto;margin-top:5px" data-p="${it.id}" ${done(it.id)?'checked':''}><span><span${done(it.id)?' style="text-decoration:line-through;opacity:.6"':''}>${esc(it.n)}</span>${it.d?`<br><span class="mem">${esc(it.d)}</span>`:''}</span></label><div style="margin:0 0 6px 28px;font-size:13px"><a href="#" data-pe="${it.id}">edit</a> <a href="#" data-pd="${it.id}">remove</a></div></div>`;
-  $("#view").innerHTML = `<div class="card full"><h2>Props and supplies</h2><p class="help">Only you can see this tab. Tick items off as you get them. You can edit or remove any item, rename or remove a section, and add your own items and sections. Everything here is saved on the board, so it is the same on every device you log in from. <span id="psync" class="help"></span></p>${nHid?`<p class="help"><a href="#" id="prest">Restore ${nHid} removed ${nHid===1?'thing':'things'}</a></p>`:''}</div>`
+  const migCard=st.mig?`<div class="card full"><h2>Your checklist was regrouped</h2><p class="help">It is now sorted into Make, Coordinate, Ask and Do. Your ticks, notes, edits and removals came with it, and a backup of the old version is saved on the board.${st.mig.moved.length?` These items were not on your list, so they went into <b>Do</b>: ${st.mig.moved.map(esc).join(", ")}.`:' Every item was on your list.'} <a href="#" id="pmig">Got it</a></p></div>`:'';
+  $("#view").innerHTML = `<div class="card full"><h2>Props and supplies</h2><p class="help">Only you can see this tab. Tick items off as you get them. You can edit or remove any item, rename or remove a section, and add your own items and sections. Everything here is saved on the board, so it is the same on every device you log in from. <span id="psync" class="help"></span></p>${nHid?`<p class="help"><a href="#" id="prest">Restore ${nHid} removed ${nHid===1?'thing':'things'}</a></p>`:''}</div>`+migCard
     + cats.map(c=>`<div class="card"><h2>${esc(c.name)}<button type="button" class="alt edit" data-pcr="${c.k}" style="padding:3px 10px;font-size:13px;margin:0 0 0 8px">&#9998; Rename</button><button type="button" class="alt edit" data-pcd="${c.k}" style="padding:3px 10px;font-size:13px;margin:0 0 0 6px">Remove section</button></h2>${itemsOf(c).map(row).join("")}
       <form class="row" data-ax="${c.k}" style="flex-wrap:wrap"><input class="grow" name="n" placeholder="Add an item" style="font-size:15px;min-width:160px"><input class="grow" name="d" placeholder="Note (optional)" style="font-size:15px;min-width:120px"><button class="alt" type="submit">Add</button></form></div>`).join("")
     + `<div class="card full"><h2>Add a section</h2><form class="row" id="pcf"><input class="grow" name="n" placeholder="For example: Cleanup supplies" maxlength="80"><button class="alt" type="submit">Add section</button></form></div>`;
   const redo=()=>{ save(); vProps(); };
+  if(migrated) push();
+  if($("#pmig")) $("#pmig").onclick=ev=>{ ev.preventDefault(); st.mig=null; redo(); };
   if(!fromBoard&&Object.keys(st).length&&(Object.keys(st.done||{}).length||Object.keys(st.extra||{}).length||Object.keys(st.edit||{}).length||Object.keys(st.hid||{}).length||st.ncats.length||Object.keys(st.chid||{}).length||Object.keys(st.cedit||{}).length)) push();
   document.querySelectorAll("[data-p]").forEach(c=>c.onchange=()=>{ st.done[c.dataset.p]=c.checked; redo(); });
   document.querySelectorAll("[data-ax]").forEach(f=>f.onsubmit=ev=>{ ev.preventDefault(); const n=f.querySelector("[name=n]").value.trim(); if(!n) return; const k=f.dataset.ax; (st.extra[k]=st.extra[k]||[]).push({id:"x"+(st.nx++),n:n,d:f.querySelector("[name=d]").value.trim()}); redo(); });
