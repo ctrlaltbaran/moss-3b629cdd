@@ -414,7 +414,7 @@ function renderVerify(){
 function render(){
   if(S.verify) return renderVerify();
   const adm = S.me.is_admin;
-  const tabs = [["story","The story"],["groups","Groups"],["mine","My group's card"],["board","Everyone's ideas"],["bring","Bring list"],...(adm?[["props","Props list"],["admin","Admin"]]:[])];
+  const tabs = [["story","The story"],["groups","Groups"],["mine","My group's card"],["board","Everyone's ideas"],["bring","Bring list"],...(adm?[["props","My checklist"],["admin","Admin"]]:[])];
   $("#app").innerHTML = `<div class="top"><div>${header()}</div><div class="mem">Hi, <b>${esc(S.me.name)}</b>${adm?' <span class="pill">admin</span>':''} <button class="lnk" id="lo">Log out</button>${adm?`<br><button class="alt" id="editmode" style="margin-top:6px;padding:4px 12px">${editMode?'Done editing':'&#9998; Edit this page'}</button>`:''}</div></div>
     <div class="warn">Secret! Frankie must not see this page. Close it if she's nearby.</div>
     <div class="tabs">${tabs.map(([id,l])=>`<button data-t="${id}" class="${tab===id?'on':''}">${l}</button>`).join("")}</div>
