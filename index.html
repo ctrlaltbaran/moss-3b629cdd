@@ -305,7 +305,14 @@ const TIPS = [
   ["[data-t=mine]","Your group's page: Bare's notes, your members, your own card to fill in, what the rest of your group wrote, and your group's list if it has one."],
   ["[data-t=board]","Every group's plans, with everyone's answers combined and named. You can leave comments."],
   ["[data-t=bring]","Food, props, decorations and serving supplies: add what you are bringing so nothing is doubled up."],
-  ["[data-t=props]","Admin only: a checklist of everything we need for the quest and the party."],
+  ["[data-t=props]","Admin only: a checklist of everything we need for the quest and the party. You can edit, remove and add items and sections."],
+  ["[data-pe]","Change the name or note of this item."],
+  ["[data-pd]","Remove this item from the checklist. You can restore removed things from the top of the page."],
+  ["[data-pcr]","Rename this section."],
+  ["[data-pcd]","Remove this section and its items. You can restore it from the top of the page."],
+  ["[data-ax] input","Type a new item, and an optional note."],
+  ["#pcf input","Name a new section for the checklist."],
+  ["#prest","Bring back everything you removed."],
   ["[data-t=admin]","Admin only: people and verification, trusted names, notes for each group, export, and group fixes."],
   ["#lo","Log out on this device. Log back in with your name and PIN."],
   ["[data-j]","Add yourself to this group. You will then see its notes and planning form."],
@@ -374,7 +381,7 @@ const TIPS = [
 function applyTips(){
   TIPS.forEach(([sel,txt])=>document.querySelectorAll(sel).forEach(el=>{ if(!el.hasAttribute("title")) el.setAttribute("title",txt); }));
 }
-const TIPNAME = {"[data-gpe]":"Edit a list item","[data-be]":"Edit an item","[data-j]":"Join","[data-lv]":"Leave","#ganame":"Add a partner or guest","#ga button":"Add","[data-gr]":"remove (guest)","#gsel":"Which group","#rs":"Character","#rb":"Choose","#f button[type=submit]":"Save","#f input":"Card fields","#f textarea":"Card fields","#seed":"Start editing","#addc":"Add card","#rst":"Restore default text","[data-e]":"Edit","[data-mv]":"Up / Down","#ef #et":"Title","#ef #eb":"Text","#ef button[type=submit]":"Save","#edel":"Delete card","#ecancel":"Cancel","[data-ns]":"Save notes","#ex":"Download story.json","#cp":"Copy JSON","[data-m]":"Group buttons","[data-rp]":"Reset PIN","[data-rm]":"Remove","[data-g]":"Character list","[data-c]":"Choose","[data-d]":"Delete","[data-p]":"Checkboxes","#cg button":"Create","#jc":"Join code","#an":"Your name","#ap":"PIN","#adm":"I'm Bare","#lo":"Log out","[data-t=bring]":"Bring list","#gpf input":"Add to your list","#gpf button":"Add","[data-gpr]":"remove (list item)","#gpsub":"Submit our list","#gpre":"Reopen to edit","[data-bf] input":"Add what you bring","[data-bf] select":"Which group","[data-bf] button":"Add","[data-bd]":"remove (your item)","#rop":"Phone number","#rof button":"Unlock","#editmode":"Edit this page","[data-hide]":"Hide this card","#addcc":"Add a card","[data-ce]":"Edit your card","[data-cd]":"Delete your card","#trl":"Trusted names","#trs":"Save list","#nro":"Read-only for new names","#name":"Group name","[data-ac]":"Verification buttons"};
+const TIPNAME = {"[data-pe]":"Edit item","[data-pd]":"Remove item","[data-pcr]":"Rename section","[data-pcd]":"Remove section","[data-ax] input":"New item","#pcf input":"New section name","#prest":"Restore removed","[data-gpe]":"Edit a list item","[data-be]":"Edit an item","[data-j]":"Join","[data-lv]":"Leave","#ganame":"Add a partner or guest","#ga button":"Add","[data-gr]":"remove (guest)","#gsel":"Which group","#rs":"Character","#rb":"Choose","#f button[type=submit]":"Save","#f input":"Card fields","#f textarea":"Card fields","#seed":"Start editing","#addc":"Add card","#rst":"Restore default text","[data-e]":"Edit","[data-mv]":"Up / Down","#ef #et":"Title","#ef #eb":"Text","#ef button[type=submit]":"Save","#edel":"Delete card","#ecancel":"Cancel","[data-ns]":"Save notes","#ex":"Download story.json","#cp":"Copy JSON","[data-m]":"Group buttons","[data-rp]":"Reset PIN","[data-rm]":"Remove","[data-g]":"Character list","[data-c]":"Choose","[data-d]":"Delete","[data-p]":"Checkboxes","#cg button":"Create","#jc":"Join code","#an":"Your name","#ap":"PIN","#adm":"I'm Bare","#lo":"Log out","[data-t=bring]":"Bring list","#gpf input":"Add to your list","#gpf button":"Add","[data-gpr]":"remove (list item)","#gpsub":"Submit our list","#gpre":"Reopen to edit","[data-bf] input":"Add what you bring","[data-bf] select":"Which group","[data-bf] button":"Add","[data-bd]":"remove (your item)","#rop":"Phone number","#rof button":"Unlock","#editmode":"Edit this page","[data-hide]":"Hide this card","#addcc":"Add a card","[data-ce]":"Edit your card","[data-cd]":"Delete your card","#trl":"Trusted names","#trs":"Save list","#nro":"Read-only for new names","#name":"Group name","[data-ac]":"Verification buttons"};
 function helpItems(){
   const seen=new Set(), out=[];
   TIPS.forEach(([sel,txt])=>{ const el=document.querySelector(sel); if(!el||seen.has(txt)) return; seen.add(txt);
@@ -788,6 +795,7 @@ const PROPS = [
     ["Gatekeepers: a combination padlock with number dials", "For the side gate at the house. A callback to the California gate where you both missed the dials. Bare plans to supply it (a few dollars)."],
     ["Small lockbox, pouch or tin for the padlock", "The Key token card goes inside, locked with the dial padlock."],
     ["Clue cards for each stop", "Written clues, printed or handwritten, in the theme."],
+    ["Side gate dressed as the Gate", "Leafy garland, fairy lights, a sign. Handmade is perfect."],
   ]],
   ["The finale: the portal scene", [
     ["Portal veil at the end of the path", "The reveal is a veil at the end of a leaf trail. She rings the bell, the veil opens and everyone cheers. Handmade is perfect."],
@@ -828,14 +836,32 @@ const PROPS = [
 function vProps(){
   const KEY="qx-props-v1"; let st={}; try{ st=JSON.parse(localStorage.getItem(KEY)||"{}"); }catch(e){}
   const save=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(st)); }catch(e){} };
-  const done = id => !!(st.done&&st.done[id]);
-  const extra = st.extra||{};
-  $("#view").innerHTML = `<div class="card full"><h2>Props and supplies</h2><p class="help">Only you can see this tab. Tick items off as you get them. Your ticks and any items you add are saved in this browser only.</p></div>`
-    + PROPS.map(([cat,items],ci)=>{ const all=items.map(([n,d],i)=>({id:ci+"."+i,n,d})).concat((extra[ci]||[]).map((n,i)=>({id:ci+".x"+i,n,d:"",x:1})));
-      return `<div class="card"><h2>${esc(cat)}</h2>${all.map(it=>`<label style="display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:8px 0"><input type="checkbox" style="width:auto;margin-top:5px" data-p="${it.id}" ${done(it.id)?'checked':''}><span><span${done(it.id)?' style="text-decoration:line-through;opacity:.6"':''}>${esc(it.n)}</span>${it.d?`<br><span class="mem">${esc(it.d)}</span>`:''}</span></label>`).join("")}
-      <form class="row" data-ax="${ci}"><input class="grow" placeholder="Add an item" style="font-size:15px"><button class="alt" type="submit">Add</button></form></div>`; }).join("");
-  document.querySelectorAll("[data-p]").forEach(c=>c.onchange=()=>{ st.done=st.done||{}; st.done[c.dataset.p]=c.checked; save(); vProps(); });
-  document.querySelectorAll("[data-ax]").forEach(f=>f.onsubmit=ev=>{ ev.preventDefault(); const v=f.querySelector("input").value.trim(); if(!v) return; st.extra=st.extra||{}; (st.extra[f.dataset.ax]=st.extra[f.dataset.ax]||[]).push(v); save(); vProps(); });
+  st.done=st.done||{}; st.edit=st.edit||{}; st.hid=st.hid||{}; st.cedit=st.cedit||{}; st.chid=st.chid||{}; st.ncats=st.ncats||[]; st.extra=st.extra||{}; st.nx=st.nx||100;
+  Object.keys(st.extra).forEach(k=>{ st.extra[k]=st.extra[k].map((x,i)=>typeof x==="string"?{id:"x"+i,n:x,d:""}:x); });
+  const done = id => !!st.done[id];
+  const cats=[...PROPS.map(([name],ci)=>({k:String(ci),name:st.cedit[ci]||name,built:true})),...st.ncats.map(c=>({k:c.k,name:c.name,built:false}))].filter(c=>!st.chid[c.k]);
+  const itemsOf=c=>{ const b=c.built?PROPS[+c.k][1].map(([n,d],i)=>({id:c.k+"."+i,n,d,built:true})):[]; const x=(st.extra[c.k]||[]).map(e=>({id:c.k+"."+e.id,n:e.n,d:e.d||"",built:false,xid:e.id})); return b.concat(x).filter(it=>!st.hid[it.id]).map(it=>({...it,n:(st.edit[it.id]||{}).n!==undefined?st.edit[it.id].n:it.n,d:(st.edit[it.id]||{}).d!==undefined?st.edit[it.id].d:it.d})); };
+  const nHid=Object.keys(st.hid).length+Object.keys(st.chid).length;
+  const row=it=>`<div class="pi" data-pi="${it.id}"><label style="display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:8px 0 2px"><input type="checkbox" style="width:auto;margin-top:5px" data-p="${it.id}" ${done(it.id)?'checked':''}><span><span${done(it.id)?' style="text-decoration:line-through;opacity:.6"':''}>${esc(it.n)}</span>${it.d?`<br><span class="mem">${esc(it.d)}</span>`:''}</span></label><div style="margin:0 0 6px 28px;font-size:13px"><a href="#" data-pe="${it.id}">edit</a> <a href="#" data-pd="${it.id}">remove</a></div></div>`;
+  $("#view").innerHTML = `<div class="card full"><h2>Props and supplies</h2><p class="help">Only you can see this tab. Tick items off as you get them. You can edit or remove any item, rename or remove a section, and add your own items and sections. Everything here is saved in this browser only.</p>${nHid?`<p class="help"><a href="#" id="prest">Restore ${nHid} removed ${nHid===1?'thing':'things'}</a></p>`:''}</div>`
+    + cats.map(c=>`<div class="card"><h2>${esc(c.name)}<button type="button" class="alt edit" data-pcr="${c.k}" style="padding:3px 10px;font-size:13px;margin:0 0 0 8px">&#9998; Rename</button><button type="button" class="alt edit" data-pcd="${c.k}" style="padding:3px 10px;font-size:13px;margin:0 0 0 6px">Remove section</button></h2>${itemsOf(c).map(row).join("")}
+      <form class="row" data-ax="${c.k}" style="flex-wrap:wrap"><input class="grow" name="n" placeholder="Add an item" style="font-size:15px;min-width:160px"><input class="grow" name="d" placeholder="Note (optional)" style="font-size:15px;min-width:120px"><button class="alt" type="submit">Add</button></form></div>`).join("")
+    + `<div class="card full"><h2>Add a section</h2><form class="row" id="pcf"><input class="grow" name="n" placeholder="For example: Cleanup supplies" maxlength="80"><button class="alt" type="submit">Add section</button></form></div>`;
+  const redo=()=>{ save(); vProps(); };
+  document.querySelectorAll("[data-p]").forEach(c=>c.onchange=()=>{ st.done[c.dataset.p]=c.checked; redo(); });
+  document.querySelectorAll("[data-ax]").forEach(f=>f.onsubmit=ev=>{ ev.preventDefault(); const n=f.querySelector("[name=n]").value.trim(); if(!n) return; const k=f.dataset.ax; (st.extra[k]=st.extra[k]||[]).push({id:"x"+(st.nx++),n:n,d:f.querySelector("[name=d]").value.trim()}); redo(); });
+  document.querySelectorAll("[data-pe]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); const id=a.dataset.pe; const box=a.closest(".pi"); const cur=cats.flatMap(itemsOf).find(x=>x.id===id); if(!cur) return;
+    box.innerHTML=`<form class="row" style="flex-wrap:wrap;margin:8px 0"><input class="grow" name="n" maxlength="160" value="${esc(cur.n)}" style="min-width:160px"><input class="grow" name="d" maxlength="300" placeholder="Note (optional)" value="${esc(cur.d)}" style="min-width:140px"><button class="go" style="margin:0" type="submit">Save</button> <a href="#" class="cx">cancel</a></form>`;
+    box.querySelector(".cx").onclick=e=>{ e.preventDefault(); vProps(); };
+    box.querySelector("form").onsubmit=e=>{ e.preventDefault(); const f=e.target; const n=f.querySelector("[name=n]").value.trim(); if(!n) return; const d=f.querySelector("[name=d]").value.trim(); const k=id.split(".")[0], xid=id.split(".")[1];
+      if(!cur.built){ const x=(st.extra[k]||[]).find(v=>v.id===xid); if(x){ x.n=n; x.d=d; } } else st.edit[id]={n:n,d:d}; redo(); };
+    box.querySelector("[name=n]").focus(); });
+  document.querySelectorAll("[data-pd]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); const id=a.dataset.pd; const k=id.split(".")[0], xid=id.split(".")[1]; const x=(st.extra[k]||[]).find(v=>v.id===xid);
+    if(x) st.extra[k]=st.extra[k].filter(v=>v!==x); else st.hid[id]=true; delete st.done[id]; redo(); });
+  document.querySelectorAll("[data-pcr]").forEach(b=>b.onclick=()=>{ const k=b.dataset.pcr; const c=cats.find(x=>x.k===k); const v=prompt("Section name",c.name); if(v===null||!v.trim()) return; if(c.built) st.cedit[k]=v.trim(); else st.ncats.find(x=>x.k===k).name=v.trim(); redo(); });
+  document.querySelectorAll("[data-pcd]").forEach(b=>b.onclick=()=>{ const k=b.dataset.pcd; const c=cats.find(x=>x.k===k); if(!confirm('Remove the section "'+c.name+'" and its items?')) return; if(c.built) st.chid[k]=true; else { st.ncats=st.ncats.filter(x=>x.k!==k); delete st.extra[k]; } redo(); });
+  if($("#pcf")) $("#pcf").onsubmit=ev=>{ ev.preventDefault(); const n=$("#pcf").querySelector("[name=n]").value.trim(); if(!n) return; st.ncats.push({k:"n"+(st.nx++),name:n}); redo(); };
+  if($("#prest")) $("#prest").onclick=ev=>{ ev.preventDefault(); st.hid={}; st.chid={}; redo(); };
 }
 
 function vAdmin(){
