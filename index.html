@@ -201,6 +201,7 @@ function demoRpc(fn, a){
     case "qx_gprop_add":{ const u=me(); mayEdit(u,a.gid); const g=db.groups.find(x=>x.id===a.gid); if(!g) throw new Error("no such group"); if(!LIST_KIND[g.role]) throw new Error("this group does not have a list");
       if(g.props_final) throw new Error("the list was submitted. Reopen it to add more"); const i=(a.itm||"").trim().slice(0,120); if(i.length<2) throw new Error("type what it is");
       if(db.gprops.filter(x=>x.group_id===a.gid).length>=30) throw new Error("that is plenty for one group"); const id=db.ngp++; db.gprops.push({id:id,group_id:a.gid,item:i,note:(a.nt||"").trim().slice(0,200)||null,added_by:u.id}); save(); return id; }
+    case "qx_gprop_edit":{ const u=me(); const x=db.gprops.find(v=>v.id===a.pid); if(!x) throw new Error("not found"); mayEdit(u,x.group_id); const i=(a.itm||"").trim().slice(0,120); if(i.length<2) throw new Error("type what it is"); const n=(a.nt||"").trim().slice(0,200)||null; const g=db.groups.find(v=>v.id===x.group_id); if(g&&g.props_final) db.bring.filter(b=>b.group_id===x.group_id&&b.item===x.item&&(b.note||"")===(x.note||"")).forEach(b=>{b.item=i;b.note=n;}); x.item=i; x.note=n; save(); return null; }
     case "qx_gprop_remove":{ const u=me(); const x=db.gprops.find(v=>v.id===a.pid); if(!x) return null; mayEdit(u,x.group_id); if((db.groups.find(g=>g.id===x.group_id)||{}).props_final) throw new Error("the list was submitted. Reopen it to change it"); db.gprops=db.gprops.filter(v=>v.id!==a.pid); save(); return null; }
     case "qx_gprops_submit":{ const u=me(); mayEdit(u,a.gid); const g=db.groups.find(x=>x.id===a.gid); if(!g) throw new Error("no such group"); if(!LIST_KIND[g.role]) throw new Error("this group does not have a list");
       const L=db.gprops.filter(x=>x.group_id===a.gid); if(!L.length) throw new Error("add at least one item first"); db.bring=db.bring.filter(x=>x.group_id!==a.gid);
@@ -328,6 +329,7 @@ const TIPS = [
   ["[data-bf] select","Which group is this for? It is sorted under that group."],
   ["[data-bf] button","Add this to the list. Everyone can see who is bringing what."],
   ["[data-be]","Change the name, note or group of one of your own items."],
+  ["[data-gpe]","Change the name or note of this item on your group's list."],
   ["[data-bd]","Remove one of your own items."],
   ["#alf input","Who or which dish, what the food restriction is, and an optional note."],
   ["#alf button","Add this to the food restrictions list your group shares."],
@@ -372,7 +374,7 @@ const TIPS = [
 function applyTips(){
   TIPS.forEach(([sel,txt])=>document.querySelectorAll(sel).forEach(el=>{ if(!el.hasAttribute("title")) el.setAttribute("title",txt); }));
 }
-const TIPNAME = {"[data-be]":"Edit an item","[data-j]":"Join","[data-lv]":"Leave","#ganame":"Add a partner or guest","#ga button":"Add","[data-gr]":"remove (guest)","#gsel":"Which group","#rs":"Character","#rb":"Choose","#f button[type=submit]":"Save","#f input":"Card fields","#f textarea":"Card fields","#seed":"Start editing","#addc":"Add card","#rst":"Restore default text","[data-e]":"Edit","[data-mv]":"Up / Down","#ef #et":"Title","#ef #eb":"Text","#ef button[type=submit]":"Save","#edel":"Delete card","#ecancel":"Cancel","[data-ns]":"Save notes","#ex":"Download story.json","#cp":"Copy JSON","[data-m]":"Group buttons","[data-rp]":"Reset PIN","[data-rm]":"Remove","[data-g]":"Character list","[data-c]":"Choose","[data-d]":"Delete","[data-p]":"Checkboxes","#cg button":"Create","#jc":"Join code","#an":"Your name","#ap":"PIN","#adm":"I'm Bare","#lo":"Log out","[data-t=bring]":"Bring list","#gpf input":"Add to your list","#gpf button":"Add","[data-gpr]":"remove (list item)","#gpsub":"Submit our list","#gpre":"Reopen to edit","[data-bf] input":"Add what you bring","[data-bf] select":"Which group","[data-bf] button":"Add","[data-bd]":"remove (your item)","#rop":"Phone number","#rof button":"Unlock","#editmode":"Edit this page","[data-hide]":"Hide this card","#addcc":"Add a card","[data-ce]":"Edit your card","[data-cd]":"Delete your card","#trl":"Trusted names","#trs":"Save list","#nro":"Read-only for new names","#name":"Group name","[data-ac]":"Verification buttons"};
+const TIPNAME = {"[data-gpe]":"Edit a list item","[data-be]":"Edit an item","[data-j]":"Join","[data-lv]":"Leave","#ganame":"Add a partner or guest","#ga button":"Add","[data-gr]":"remove (guest)","#gsel":"Which group","#rs":"Character","#rb":"Choose","#f button[type=submit]":"Save","#f input":"Card fields","#f textarea":"Card fields","#seed":"Start editing","#addc":"Add card","#rst":"Restore default text","[data-e]":"Edit","[data-mv]":"Up / Down","#ef #et":"Title","#ef #eb":"Text","#ef button[type=submit]":"Save","#edel":"Delete card","#ecancel":"Cancel","[data-ns]":"Save notes","#ex":"Download story.json","#cp":"Copy JSON","[data-m]":"Group buttons","[data-rp]":"Reset PIN","[data-rm]":"Remove","[data-g]":"Character list","[data-c]":"Choose","[data-d]":"Delete","[data-p]":"Checkboxes","#cg button":"Create","#jc":"Join code","#an":"Your name","#ap":"PIN","#adm":"I'm Bare","#lo":"Log out","[data-t=bring]":"Bring list","#gpf input":"Add to your list","#gpf button":"Add","[data-gpr]":"remove (list item)","#gpsub":"Submit our list","#gpre":"Reopen to edit","[data-bf] input":"Add what you bring","[data-bf] select":"Which group","[data-bf] button":"Add","[data-bd]":"remove (your item)","#rop":"Phone number","#rof button":"Unlock","#editmode":"Edit this page","[data-hide]":"Hide this card","#addcc":"Add a card","[data-ce]":"Edit your card","[data-cd]":"Delete your card","#trl":"Trusted names","#trs":"Save list","#nro":"Read-only for new names","#name":"Group name","[data-ac]":"Verification buttons"};
 function helpItems(){
   const seen=new Set(), out=[];
   TIPS.forEach(([sel,txt])=>{ const el=document.querySelector(sel); if(!el||seen.has(txt)) return; seen.add(txt);
@@ -668,7 +670,7 @@ function listCard(g){
   const items=(S.gprops||[]).filter(x=>x.group_id===g.id), fin=!!g.props_final;
   return `<div class="card"><h2>${title} for ${esc(g.name)}</h2>
     <p class="help">${fin?`Submitted. This list is now on the <b>Bring list</b> tab under your group's name, so everyone knows it is your group's job. You can reopen it to make changes.`:`Build your group's ${noun} list together${kd==="serve"?" (plates, utensils, napkins, and place cards that say what each dish is and any food allergy info)":""}. Anyone in the group can add to it. When it is final, press <b>Submit</b> and it goes onto the <b>Bring list</b> tab under your group's name. Run anything costly by Bare first.`}</p>
-    <ul class="dyn bl" style="margin:6px 0 10px">${items.length?items.map(x=>`<li>${esc(x.item)}${x.note?` <span class="mem">(${esc(x.note)})</span>`:''} <span class="mem">· ${esc(x.added_by||"")}</span>${fin?'':` <a href="#" data-gpr="${x.id}">remove</a>`}</li>`).join(""):`<li class="empty">No ${noun}s yet.</li>`}</ul>
+    <ul class="dyn bl" style="margin:6px 0 10px">${items.length?items.map(x=>`<li>${esc(x.item)}${x.note?` <span class="mem">(${esc(x.note)})</span>`:''} <span class="mem">· ${esc(x.added_by||"")}</span> <a href="#" data-gpe="${x.id}">edit</a>${fin?'':` <a href="#" data-gpr="${x.id}">remove</a>`}</li>`).join(""):`<li class="empty">No ${noun}s yet.</li>`}</ul>
     ${fin?`<div class="row"><span class="pill">Submitted ✓</span>${merged?`<span class="help" style="margin:0">${merged} of your own Bring list ${merged===1?'entry was':'entries were'} merged into this list so nothing is counted twice.</span>`:''}<button class="alt" id="gpre">Reopen to edit</button><span id="gps"></span></div>`
     :`<form class="row" id="gpf" style="flex-wrap:wrap"><input class="grow" style="min-width:160px" name="i" placeholder="For example: ${kd==="prop"?"herb bundle":kd==="serve"?"place cards with allergy info":"leafy garland"}" maxlength="120"><input class="grow" style="min-width:120px" name="n" placeholder="Note (optional)" maxlength="200"><button class="alt" type="submit">Add</button></form>
     <div class="row" style="margin-top:8px"><button class="go" id="gpsub" style="margin:0"${items.length?'':' disabled'}>Submit our ${noun} list</button><span id="gps"></span></div>`}</div>`;
@@ -688,14 +690,15 @@ function vMine(){
   const mineAll = myGroups();
   $("#view").innerHTML = `<div class="mcols"><div class="mleft">
   ${mineAll.length>1?`<div class="card"><h2>Which group?</h2><p class="help">You are in ${mineAll.length} groups. Pick the one to edit.</p><select id="gsel">${mineAll.map(x=>`<option value="${x.id}" ${x.id===g.id?'selected':''}>${esc(x.name)}${x.role?' ('+esc(PERSONAS[x.role].one)+')':''}</option>`).join("")}</select></div>`:''}
-  <div class="card"><h2 class="dyn">${esc(g.name)}: members</h2><p class="help dyn">${esc(membersOf(g.id).join(", ")||"nobody yet")}. Everyone in the group edits the same card below.</p>
+  ${(S.notes&&S.notes[g.role])||(S.me.is_admin&&g.role)?`<div class="card"><h2>Notes from Bare for ${esc(pe?pe.name:g.name)}${g.role?edBtn('data-ednote="'+g.role+'"','Edit notes'):''}</h2>${S.notes&&S.notes[g.role]?md(S.notes[g.role]):'<p class="empty">No notes yet.</p>'}</div>`:''}
+  <div class="card"><h2 class="dyn">${esc(g.name)}: members</h2><p class="help dyn">${esc(membersOf(g.id).join(", ")||"nobody yet")}.</p>
     ${guestsOf(g.id).length?`<div style="margin:6px 0">${guestsOf(g.id).map(x=>`<span class="pill">${esc(x.name)} (guest${x.added_by?', added by '+esc(x.added_by):''}) <a href="#" data-gr="${x.id}" style="margin-left:6px">remove</a></span>`).join(" ")}</div>`:''}
     <form id="ga" class="row"><input class="grow" id="ganame" placeholder="Add a partner or guest by name" maxlength="40"><button class="alt" type="submit">Add</button><span id="gas"></span></form>
     <p class="help">A partner or friend without an account can still be part of your group. You plan for them on the card below. If they want their own login later, they can join this group themselves.</p>${(S.me.is_admin||!g.role)?`
     <p class="help">${S.me.is_admin?"Admin: you can change this group's character.":"Pick a character for this group."}</p>
     <div class="row"><select class="grow" id="rs"><option value="">(no character yet)</option><optgroup label="On the road with Frankie">${Object.entries(PERSONAS).filter(([r,x])=>!x.house).map(([r,x])=>`<option value="${r}" ${g.role===r?'selected':''}>${esc(x.name)}</option>`).join("")}</optgroup><optgroup label="At the party house">${Object.entries(PERSONAS).filter(([r,x])=>x.house).map(([r,x])=>`<option value="${r}" ${g.role===r?'selected':''}>${esc(x.name)}</option>`).join("")}</optgroup></select>
     <button class="alt" id="rb">Choose</button><span id="s1"></span></div>`:''}</div>
-  ${(S.notes&&S.notes[g.role])||(S.me.is_admin&&g.role)?`<div class="card"><h2>Notes from Bare for ${esc(pe?pe.name:g.name)}${g.role?edBtn('data-ednote="'+g.role+'"','Edit notes'):''}</h2>${S.notes&&S.notes[g.role]?md(S.notes[g.role]):'<p class="empty">No notes yet.</p>'}</div>`:''}
+  
   ${pe?`<div class="card"><h2>${esc(pe.name)}${edBtn('data-edrole="'+g.role+'"','Edit text')}</h2><p>${esc(pe.blurb)}</p><p class="help">${esc(pe.tip)}</p><p class="help"><b>Spot ideas:</b> ${esc(pe.spots)}</p></div>${listCard(g)}${allergyCard(g)}</div>
   <div class="mright"><div class="card"><h2 class="dyn">${esc(g.name)}: your card</h2><p class="help">This card is just yours. Everyone in your group has their own, so you never overwrite each other. Your answers and theirs are combined on <b>Everyone's ideas</b>. If you are planning for a partner or guest, mention their name in your answers.</p><form id="f">
     <label for="name">Group name</label><input id="name" value="${esc(g.name)}">
@@ -709,6 +712,10 @@ function vMine(){
   if($("#alf")) $("#alf").onsubmit=async ev=>{ ev.preventDefault(); const f=$("#alf"); const r=await act("qx_allergy_add",{gid:g.id,who:f.querySelector("[name=w]").value,alg:f.querySelector("[name=a]").value,nt:f.querySelector("[name=n]").value},"#als"); if(r) render(); };
   document.querySelectorAll("[data-alr]").forEach(a=>a.onclick=async ev=>{ ev.preventDefault(); await act("qx_allergy_remove",{aid:+a.dataset.alr},"#als"); render(); });
   if($("#gpf")) $("#gpf").onsubmit=async ev=>{ ev.preventDefault(); const f=$("#gpf"); const r=await act("qx_gprop_add",{gid:g.id,itm:f.querySelector("[name=i]").value,nt:f.querySelector("[name=n]").value},"#gps"); if(r) render(); };
+  document.querySelectorAll("[data-gpe]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); const x=(S.gprops||[]).find(y=>y.id===+a.dataset.gpe); if(!x) return; const li=a.closest("li");
+    li.innerHTML=`<form class="row" style="flex-wrap:wrap"><input class="grow" style="min-width:160px" name="i" maxlength="120" value="${esc(x.item)}"><input class="grow" style="min-width:120px" name="n" maxlength="200" placeholder="Note (optional)" value="${esc(x.note||"")}"><button class="go" style="margin:0" type="submit">Save</button> <a href="#" class="cx">cancel</a><span class="bs"></span></form>`;
+    const f=li.querySelector("form"); li.querySelector(".cx").onclick=e=>{ e.preventDefault(); render(); };
+    f.onsubmit=async e=>{ e.preventDefault(); const r=await act("qx_gprop_edit",{pid:x.id,itm:f.querySelector("[name=i]").value,nt:f.querySelector("[name=n]").value},".bs"); if(r!==undefined) render(); }; f.querySelector("[name=i]").focus(); });
   document.querySelectorAll("[data-gpr]").forEach(a=>a.onclick=async ev=>{ ev.preventDefault(); await act("qx_gprop_remove",{pid:+a.dataset.gpr},"#gps"); render(); });
   if($("#gpsub")) $("#gpsub").onclick=async()=>{ if(confirm("Submit this list? It will appear on the Bring list tab under your group's name.")){ const r=await act("qx_gprops_submit",{gid:g.id},"#gps"); if(r!==undefined){ merged=+r||0; render(); } } };
   if($("#gpre")) $("#gpre").onclick=async()=>{ await act("qx_gprops_reopen",{gid:g.id},"#gps"); render(); };
@@ -772,22 +779,27 @@ const PROPS = [
   ["The tokens (QR cards)", [
     ["Leaf token card with QR code", "Plum and moss design, token name, QR code, and the typed word in small print. Pair with a real leaf cutting."],
     ["Moonstone token card with QR code", "Pair with a real moonstone."],
-    ["Third token card with QR code (likely a Key)", "Pair with a small key. Final choice still open."],
+    ["Third token card with QR code (the Key)", "Pair with a small key."],
     ["Small bags, envelopes or ribbon", "So each friend can present their token in style."],
   ]],
   ["Clue stops and the Gate (by character)", [
     ["Hedge Witches: a plant pot, herb bundle or apron", "A witchy-cottagecore look. Leafy and green."],
     ["Archivists: a book or journal", "For a riddle built from a real memory."],
-    ["Gatekeepers: a combination padlock with number dials", "For the side gate Gate at the house. A callback to the California gate where you both missed the dials. Bare plans to supply it (a few dollars)."],
+    ["Gatekeepers: a combination padlock with number dials", "For the side gate at the house. A callback to the California gate where you both missed the dials. Bare plans to supply it (a few dollars)."],
     ["Small lockbox, pouch or tin for the padlock", "The Key token card goes inside, locked with the dial padlock."],
     ["Clue cards for each stop", "Written clues, printed or handwritten, in the theme."],
   ]],
   ["The finale: the portal scene", [
-    ["Side gate dressed as the Gate", "The Gate is the side gate at her parents' house. Leafy garland, fairy lights, a sign. Handmade is perfect."],
-    ["Speaker and a music cue", "A music change when she opens the Gate."],
+    ["Portal veil at the end of the path", "The reveal is a veil at the end of a leaf trail. She rings the bell, the veil opens and everyone cheers. Handmade is perfect."],
+    ["Speaker and a music cue", "The music starts when she rings the bell."],
     ["Hiding spots plan and a text cue for guests", "Everyone out of sight, then they appear on the cue."],
-    ["Phone on a tripod or a camera operator", "To film the moment she walks through."],
+    ["Phone on a tripod or a camera operator", "To film the moment at the bell and the veil opening."],
     ["Fog machine or lighting change (optional)", "Safe for indoors. Plum and green lights."],
+    ["Veil fabric", "Sheer plum or moss green fabric for the portal veil."],
+    ["Something to hang the veil from", "A frame, arch, rod or hooks that holds it safely and lets it open or drop on cue."],
+    ["Bell", "She rings it at the end of the path. That is the cue for the music, the filming and the veil."],
+    ["Leaf trail", "Leaves (real or paper) marking the path to the veil."],
+    ["MJ's video", "Played when she has her third token. Check it plays on the speaker or screen ahead of time."],
   ]],
   ["Decor: the Court of Lynda", [
     ["Large leafy plants (monstera, ferns)", "No roses or flowers."],
@@ -800,7 +812,7 @@ const PROPS = [
   ]],
   ["Food and drinks (potluck)", [
     ["Finger foods and pastries (to start)", "Macarons, cookies, tarts and pastries."],
-    ["Comfort foods (later)", "Bare is making a stew or chili. Bread, sides or a second pot would be welcome."],
+    ["Comfort foods (later)", "Bare is making chili and a winter veggie stew. Bread, sides or a second pot would be welcome."],
     ["Themed cocktails and mocktails", "A couple of themed signature drinks, each with a non-alcoholic version."],
     ["Drink dispensers, pitchers, glasses and ice", ""],
     ["Mint, citrus, sparkling wine and juice", "For the cocktail and mocktail drinks."],
